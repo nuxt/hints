@@ -6,7 +6,7 @@ const resolver = createResolver(import.meta.url)
 export default defineNuxtConfig({
   appId: 'nuxt-hints-iframe',
   modules: [
-    '@nuxt/devtools-ui-kit',
+    '@unocss/nuxt',
     '@nuxt/icon',
   ],
 
@@ -19,6 +19,7 @@ export default defineNuxtConfig({
   app: {
     baseURL: '/__nuxt-hints',
   },
+  css: ['~/assets/styles.css'],
 
   compatibilityDate: '2024-08-21',
 
@@ -45,5 +46,8 @@ export default defineNuxtConfig({
       })
     },
   },
-  unocss: {},
+
+  unocss: {
+    preflight: true,
+  },
 })
