@@ -2,10 +2,8 @@ import { defineNuxtPlugin, useNuxtApp } from '#imports'
 import { onINP, onLCP, onCLS } from 'web-vitals/attribution'
 import { defu } from 'defu'
 import { shallowRef } from 'vue'
-import { logger } from './utils'
+import { isImageElement, logger, reportLcpMetric } from './utils'
 import { getFeatureOptions } from '../core/features'
-
-type ElementNode = ChildNode & { attributes: { href: { value: string } } }
 
 declare global {
   interface PerformanceEntry {
@@ -19,23 +17,6 @@ declare global {
   }
 }
 
-function isImgElement(
-  element: unknown,
-): element is HTMLImageElement {
-  return element instanceof Element && element.tagName === 'IMG'
-}
-
-function isIgnoredDomain(src: string, ignoreDomains: string[]): boolean {
-  if (ignoreDomains.length === 0) return false
-  try {
-    const url = new URL(src)
-    return ignoreDomains.some(domain => url.hostname === domain || url.hostname.endsWith(`.${domain}`))
-  }
-  catch {
-    return false
-  }
-}
-
 export default defineNuxtPlugin({
   name: 'nuxt-hints:performance',
   setup() {
@@ -43,6 +24,11 @@ export default defineNuxtPlugin({
     const opts = getFeatureOptions('webVitals') ?? {}
     const trackedMetrics = opts.trackedMetrics ?? ['LCP', 'INP', 'CLS']
     const ignoreDomains = opts.ignoreDomains ?? []
+    // The client entry runs after parsing, so images present now came from the initial HTML.
+    const imagesInInitialHtml = new WeakSet<Element>()
+    for (const image of Array.from(document.images)) {
+      imagesInInitialHtml.add(image)
+    }
 
     nuxtApp.payload.__hints = defu(nuxtApp.payload.__hints, {
       webvitals: {
@@ -77,65 +63,18 @@ export default defineNuxtPlugin({
 
       if (trackedMetrics.includes('LCP')) {
         onLCP((metric) => {
-          if (metric.rating === 'good') {
-            return
-          }
-          logger.info(
-            `[web-vitals] LCP Metric: `,
-            metric,
-          )
-          nuxtApp.payload.__hints.webvitals.lcp.value.push(metric)
-          nuxtApp.callHook('hints:webvitals:lcp', metric)
-
-          for (const performanceEntry of metric.entries) {
-            if (!performanceEntry.element || !isImgElement(performanceEntry.element)) {
-              continue
-            }
-
-            if (isIgnoredDomain(performanceEntry.element.src, ignoreDomains)) {
-              continue
-            }
-
-            if (performanceEntry.element.attributes?.getNamedItem('loading')?.value === 'lazy') {
-              logger.warn(
-                '[performance] LCP Element should not have `loading="lazy"` \n\n Learn more: https://web.dev/optimize-lcp/#optimize-the-priority-the-resource-is-given',
+          reportLcpMetric(metric, {
+            ignoreDomains,
+            imagesInInitialHtml,
+            onMetric: () => {
+              logger.info(
+                `[web-vitals] LCP Metric: `,
+                metric,
               )
-            }
-            if (hasImageFormat(performanceEntry.element.src)) {
-              if (
-                !performanceEntry.element.src.includes('webp')
-                && !performanceEntry.element.src.includes('avif')
-              ) {
-                logger.warn(
-                  '[performance] LCP Element can be served in a next gen format like `webp` or `avif` \n\n Learn more: https://web.dev/choose-the-right-image-format/ \n\n Use: https://image.nuxt.com/usage/nuxt-img#format',
-                )
-              }
-            }
-            if (performanceEntry.element.fetchPriority !== 'high') {
-              logger.warn(
-                '[performance] LCP Element can have `fetchPriority="high"` to load as soon as possible \n\n Learn more: https://web.dev/optimize-lcp/#optimize-the-priority-the-resource-is-given',
-              )
-            }
-            if (
-              !performanceEntry.element.hasAttribute('width')
-              || !performanceEntry.element.hasAttribute('height')
-            ) {
-              logger.warn(
-                '[performance] Images should have `width` and `height` sizes set  \n\n Learn more: https://web.dev/optimize-cls/#images-without-dimensions \n\n Use: https://image.nuxt.com/usage/nuxt-img#width-height',
-              )
-            }
-            if (performanceEntry.startTime > 2500) {
-              logger.warn(
-                `[performance] LCP Element loaded in ${performanceEntry.startTime} miliseconds. Good result is below 2500 miliseconds \n\n Learn more: https://web.dev/lcp/#what-is-a-good-lcp-score`,
-              )
-            }
-
-            if (!isElementPreloaded(performanceEntry.element.src)) {
-              logger.warn(
-                '[performance] LCP Element can be preloaded in `head` to improve load time \n\n Learn more: https://web.dev/optimize-lcp/#optimize-when-the-resource-is-discovered \n\n Use: https://image.nuxt.com/usage/nuxt-img#preload',
-              )
-            }
-          }
+              nuxtApp.payload.__hints.webvitals.lcp.value.push(metric)
+              nuxtApp.callHook('hints:webvitals:lcp', metric)
+            },
+          })
         }, {
           reportAllChanges: true,
         })
@@ -178,7 +117,7 @@ export default defineNuxtPlugin({
             }
 
             if (
-              isImgElement(sourceElement)
+              isImageElement(sourceElement)
               && (!sourceElement.attributes.getNamedItem('height')
                 || !sourceElement.attributes.getNamedItem('width'))
             ) {
@@ -194,24 +133,3 @@ export default defineNuxtPlugin({
     })
   },
 })
-
-const IMAGE_FORMATS = ['avif', 'jpg', 'jpeg', 'png', 'webp']
-
-const hasImageFormat = (src: string) => {
-  let pathname: string
-  try {
-    pathname = new URL(src, window.location.href).pathname
-  }
-  catch {
-    pathname = src
-  }
-  return IMAGE_FORMATS.some(format => pathname.includes(format))
-}
-
-const isElementPreloaded = (src: string) => {
-  return Array.from(document.head.childNodes).filter(
-    el =>
-      el.nodeName === 'LINK'
-      && (el as ElementNode).attributes.href.value === src,
-  ).length
-}
