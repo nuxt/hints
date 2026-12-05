@@ -1,4 +1,5 @@
 import { defineNuxtPlugin, shallowRef, useNuxtApp } from '#imports'
+import type { ObjectPlugin, Plugin } from 'nuxt/app'
 import { defu } from 'defu'
 import { logger } from './utils'
 import { getFeatureOptions } from '../core/features'
@@ -44,7 +45,7 @@ function isIgnoredDomain(src: string, ignoredDomains: string[]) {
   }
 }
 
-export default defineNuxtPlugin({
+const plugin: Plugin & ObjectPlugin = defineNuxtPlugin({
   name: 'nuxt-hints:third-party-scripts',
   setup() {
     const nuxtApp = useNuxtApp()
@@ -134,6 +135,8 @@ export default defineNuxtPlugin({
     }
   },
 })
+
+export default plugin
 
 function isScript(node: Node): node is HTMLScriptElement {
   return node.nodeName === 'SCRIPT'

@@ -1,9 +1,10 @@
 import { defineNuxtPlugin } from '#imports'
+import type { ObjectPlugin, Plugin } from 'nuxt/app'
 import { parse } from 'devalue'
 import type { HtmlValidateReport } from './types'
 import { logger } from './utils'
 
-export default defineNuxtPlugin({
+const plugin: Plugin & ObjectPlugin = defineNuxtPlugin({
   name: '@nuxt/hints:html-validate',
   setup() {
     const el = document.getElementById('hints-html-validate')
@@ -32,3 +33,5 @@ export default defineNuxtPlugin({
     }
   },
 })
+
+export default plugin
