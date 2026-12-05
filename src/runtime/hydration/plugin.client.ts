@@ -1,7 +1,8 @@
 import { defineNuxtPlugin, useNuxtApp } from '#imports'
+import type { ObjectPlugin, Plugin } from 'nuxt/app'
 import { defu } from 'defu'
 
-export default defineNuxtPlugin({
+const plugin: Plugin & ObjectPlugin = defineNuxtPlugin({
   name: '@nuxt/hints:hydration',
   setup() {
     const nuxtApp = useNuxtApp()
@@ -10,3 +11,5 @@ export default defineNuxtPlugin({
     })
   },
 })
+
+export default plugin

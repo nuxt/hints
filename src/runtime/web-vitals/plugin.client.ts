@@ -1,4 +1,5 @@
 import { defineNuxtPlugin, useNuxtApp } from '#imports'
+import type { ObjectPlugin, Plugin } from 'nuxt/app'
 import { onINP, onLCP, onCLS } from 'web-vitals/attribution'
 import { defu } from 'defu'
 import { shallowRef } from 'vue'
@@ -36,7 +37,7 @@ function isIgnoredDomain(src: string, ignoreDomains: string[]): boolean {
   }
 }
 
-export default defineNuxtPlugin({
+const plugin: Plugin & ObjectPlugin = defineNuxtPlugin({
   name: 'nuxt-hints:performance',
   setup() {
     const nuxtApp = useNuxtApp()
@@ -215,3 +216,5 @@ const isElementPreloaded = (src: string) => {
       && (el as ElementNode).attributes.href.value === src,
   ).length
 }
+
+export default plugin

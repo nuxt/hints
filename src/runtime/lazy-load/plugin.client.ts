@@ -1,11 +1,12 @@
 import { defineNuxtPlugin, useNuxtApp, useRoute } from '#imports'
+import type { ObjectPlugin, Plugin } from 'nuxt/app'
 import { defu } from 'defu'
 import type { DirectImportInfo, ComponentLazyLoadState, ComponentLazyLoadData } from './schema'
 import { useLazyComponentTracking } from './composables'
 import { logger, LAZY_LOAD_ROUTE } from './utils'
 import { isFeatureDevtoolsEnabled } from '../core/features'
 
-export default defineNuxtPlugin({
+const plugin: Plugin & ObjectPlugin = defineNuxtPlugin({
   name: '@nuxt/hints:lazy-load',
   dependsOn: ['nuxt:router'],
   setup() {
@@ -31,6 +32,8 @@ export default defineNuxtPlugin({
     }
   },
 })
+
+export default plugin
 
 function checkAndReport(state: ComponentLazyLoadState) {
   if (state.hasReported) return
