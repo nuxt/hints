@@ -98,12 +98,14 @@ describe('reportLcpImageIssues', () => {
   }
 
   it('reports a lazy LCP image that was in the initial HTML', () => {
-    reportLcpImageIssues(createHealthyImage({ loading: 'lazy' }), {
+    const image = createHealthyImage({ loading: 'lazy' })
+
+    reportLcpImageIssues(image, {
       ignoreDomains: [],
       isServerRendered: true,
     })
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('loading="lazy"'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('loading="lazy"'), image)
   })
 
   it('does not suggest a preload for an image already in the initial HTML', () => {
@@ -116,12 +118,14 @@ describe('reportLcpImageIssues', () => {
   })
 
   it('suggests a preload for a client-rendered LCP image without one', () => {
-    reportLcpImageIssues(createHealthyImage(), {
+    const image = createHealthyImage()
+
+    reportLcpImageIssues(image, {
       ignoreDomains: [],
       isServerRendered: false,
     })
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('can be preloaded'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('can be preloaded'), image)
   })
 
   it('does not suggest a preload when a relative preload already exists', () => {
@@ -181,10 +185,10 @@ describe('reportLcpMetric', () => {
       onMetric,
     })
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('loading="lazy"'))
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('fetchPriority="high"'))
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`width` and `height`'))
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('can be preloaded'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('loading="lazy"'), image)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('fetchPriority="high"'), image)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`width` and `height`'), image)
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('can be preloaded'), image)
     expect(onMetric).not.toHaveBeenCalled()
 
     warn.mockClear()
@@ -194,7 +198,7 @@ describe('reportLcpMetric', () => {
       onMetric,
     })
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('can be preloaded'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('can be preloaded'), image)
   })
 
   it('reports the metric itself when the rating is not good', () => {

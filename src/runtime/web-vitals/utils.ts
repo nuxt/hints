@@ -139,6 +139,7 @@ export function reportLcpImageIssues(
   if (element.getAttribute('loading') === 'lazy') {
     logger.warn(
       '[performance] LCP Element should not have `loading="lazy"` \n\n Learn more: https://web.dev/optimize-lcp/#optimize-the-priority-the-resource-is-given',
+      element,
     )
   }
   if (hasImageFormat(src)) {
@@ -148,12 +149,14 @@ export function reportLcpImageIssues(
     ) {
       logger.warn(
         '[performance] LCP Element can be served in a next gen format like `webp` or `avif` \n\n Learn more: https://web.dev/choose-the-right-image-format/ \n\n Use: https://image.nuxt.com/usage/nuxt-img#format',
+        element,
       )
     }
   }
   if (element.fetchPriority !== 'high') {
     logger.warn(
       '[performance] LCP Element can have `fetchPriority="high"` to load as soon as possible \n\n Learn more: https://web.dev/optimize-lcp/#optimize-the-priority-the-resource-is-given',
+      element,
     )
   }
   if (
@@ -162,12 +165,14 @@ export function reportLcpImageIssues(
   ) {
     logger.warn(
       '[performance] Images should have `width` and `height` sizes set  \n\n Learn more: https://web.dev/optimize-cls/#images-without-dimensions \n\n Use: https://image.nuxt.com/usage/nuxt-img#width-height',
+      element,
     )
   }
 
   if (!options.isServerRendered && !isElementPreloaded(element)) {
     logger.warn(
       '[performance] LCP Element can be preloaded in `head` to improve load time \n\n Learn more: https://web.dev/optimize-lcp/#optimize-when-the-resource-is-discovered \n\n Use: https://image.nuxt.com/usage/nuxt-img#preload',
+      element,
     )
   }
 }
