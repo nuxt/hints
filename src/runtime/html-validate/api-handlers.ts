@@ -24,12 +24,15 @@ export function getHtmlValidateReports() {
 }
 
 export function clearHtmlValidateReport(id: string) {
+  let removed = 0
   htmlValidateState.mutate((state) => {
     const index = state.reports.findIndex(r => r.id === id)
     if (index !== -1) {
       state.reports.splice(index, 1)
+      removed = 1
     }
   })
+  return { removed }
 }
 
 export function getHandler() {

@@ -1,0 +1,98 @@
+import { describe, it, expect, vi } from 'vitest'
+import { SUMMARY_ID, formatHintsSummary, registerHintsAgentSurface } from '../../../src/mcp'
+import type { HintsSnapshot } from '../../../src/mcp'
+
+const empty: HintsSnapshot = { hydration: [], lazyLoad: [], htmlValidate: [] }
+
+function report(path: string, messages: Array<{ severity: number, ruleId: string }>): HintsSnapshot['htmlValidate'][number] {
+  return {
+    id: `report-${path}`,
+    path,
+    html: '<div></div>',
+    results: [{
+      filePath: 'inline',
+      errorCount: 0,
+      warningCount: 0,
+      messages: messages.map((message, index) => ({
+        ...message,
+        message: `message ${index}`,
+        line: index + 1,
+        column: 2,
+        offset: 0,
+        size: 1,
+        selector: null,
+      })),
+    }],
+  } as unknown as HintsSnapshot['htmlValidate'][number]
+}
+
+describe('mcp summary', () => {
+  it('reports nothing when no hints are recorded', () => {
+    const summary = formatHintsSummary(empty)
+    expect(summary).toContain('## Hydration mismatches (0)')
+    expect(summary).toContain('## Lazy-load suggestions (0)')
+    expect(summary).toContain('## HTML validation (0 pages with issues)')
+  })
+
+  it('lists hydration mismatches with ids and files, without HTML', () => {
+    const summary = formatHintsSummary({
+      ...empty,
+      hydration: [{ id: 'm1', componentName: 'Clock', fileLocation: 'components/Clock.vue', htmlPreHydration: '<p>1</p>', htmlPostHydration: '<p>2</p>' }],
+    })
+    expect(summary).toContain('`Clock` in `components/Clock.vue` (id: `m1`)')
+    expect(summary).not.toContain('<p>1</p>')
+  })
+
+  it('lists only the imports that were not rendered', () => {
+    const summary = formatHintsSummary({
+      ...empty,
+      lazyLoad: [
+        {
+          id: 'l1',
+          route: '/',
+          state: {
+            pageLoaded: true,
+            hasReported: true,
+            directImports: [
+              { componentName: 'Modal', importSource: '~/components/Modal.vue', importedBy: 'pages/index.vue', rendered: false },
+              { componentName: 'Header', importSource: '~/components/Header.vue', importedBy: 'pages/index.vue', rendered: true },
+            ],
+          },
+        },
+        {
+          id: 'l2',
+          route: '/about',
+          state: { pageLoaded: true, hasReported: true, directImports: [{ componentName: 'Footer', importSource: 'x', importedBy: 'y', rendered: true }] },
+        },
+      ],
+    })
+    expect(summary).toContain('## Lazy-load suggestions (1)')
+    expect(summary).toContain('`Modal` from `~/components/Modal.vue`, imported by `pages/index.vue`')
+    expect(summary).not.toContain('Header')
+    expect(summary).not.toContain('/about')
+  })
+
+  it('counts errors and warnings and caps messages per page', () => {
+    const messages = Array.from({ length: 12 }, (_, index) => ({ severity: index < 3 ? 2 : 1, ruleId: `rule-${index}` }))
+    const summary = formatHintsSummary({ ...empty, htmlValidate: [report('/', messages), report('/clean', [])] })
+    expect(summary).toContain('## HTML validation (1 page with issues)')
+    expect(summary).toContain('Route `/` (id: `report-/`): 3 errors, 9 warnings')
+    expect(summary).toContain('1:2 `rule-0`: message 0')
+    expect(summary).not.toContain('rule-10')
+    expect(summary).toContain('and 2 more')
+    expect(summary).not.toContain('/clean')
+  })
+
+  it('registers the summary as a resource and a read-only tool', async () => {
+    const agent = { registerResource: vi.fn(), registerTool: vi.fn() }
+    registerHintsAgentSurface(agent as unknown as Parameters<typeof registerHintsAgentSurface>[0], () => empty)
+
+    const resource = agent.registerResource.mock.calls[0]![0]
+    expect(resource).toMatchObject({ id: SUMMARY_ID, mimeType: 'text/markdown' })
+    expect((await resource.read()).text).toContain('# Nuxt Hints')
+
+    const tool = agent.registerTool.mock.calls[0]![0]
+    expect(tool).toMatchObject({ id: SUMMARY_ID, safety: 'read' })
+    expect(await tool.handler({})).toContain('# Nuxt Hints')
+  })
+})
