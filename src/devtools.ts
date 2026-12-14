@@ -7,10 +7,14 @@ import { addDevServerHandler, type Resolver } from '@nuxt/kit'
 import { eventHandler, toWebRequest } from 'h3'
 import { joinURL } from 'ufo'
 import * as v from 'valibot'
-import { RPC_NAMESPACE, SERVER_RPC_NAMES } from './runtime/core/rpc-types'
+import { consola } from 'consola'
+import { RPC_NAMESPACE, SERVER_RPC_NAMES, SHARED_STATE_KEYS } from './runtime/core/rpc-types'
 import { HINTS_ROUTE } from './runtime/core/server/types'
 import {
   createHintsHandler,
+  hydrationState,
+  lazyLoadState,
+  htmlValidateState,
   getHydrationMismatches,
   clearHydrationMismatches,
   getLazyLoadHints,
@@ -133,7 +137,14 @@ export function setupDevToolsUI(nuxt: Nuxt, resolver: Resolver) {
       },
     })
 
-    globalThis.__nuxtHintsRpcBroadcast = (method, ...args) => rpc.broadcast({ method, args, event: true })
+    // the stores already hold reports posted before DevTools was ready
+    Promise.all([
+      rpc.sharedState(SHARED_STATE_KEYS.hydration, { sharedState: hydrationState }),
+      rpc.sharedState(SHARED_STATE_KEYS.lazyLoad, { sharedState: lazyLoadState }),
+      rpc.sharedState(SHARED_STATE_KEYS.htmlValidate, { sharedState: htmlValidateState }),
+    ]).catch((error) => {
+      consola.withTag('hints').warn('Could not register the Hints shared state with DevTools', error)
+    })
   }, nuxt)
 }
 

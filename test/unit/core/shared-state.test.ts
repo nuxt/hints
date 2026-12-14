@@ -1,0 +1,71 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { createHintsHandler } from '../../../src/devtools-handlers'
+import { hydrationState, clearHydrationMismatches } from '../../../src/runtime/hydration/handlers'
+import { lazyLoadState } from '../../../src/runtime/lazy-load/handlers'
+import { htmlValidateState, storeHtmlValidateReport } from '../../../src/runtime/html-validate/api-handlers'
+import type { SharedStatePatch } from '@vitejs/devtools-kit/utils/shared-state'
+
+const handle = createHintsHandler()
+
+function postHydration(index: number) {
+  return handle(new Request('http://localhost/__nuxt_hints/hydration', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ componentName: `C${index}`, fileLocation: `c${index}.vue` }),
+  }), '/hydration')
+}
+
+describe('hints shared state', () => {
+  beforeEach(() => {
+    hydrationState.mutate((state) => {
+      state.mismatches = []
+    })
+    lazyLoadState.mutate((state) => {
+      state.hints = []
+    })
+    htmlValidateState.mutate((state) => {
+      state.reports = []
+    })
+  })
+
+  it('emits a patch for each stored hydration mismatch', async () => {
+    const patches: SharedStatePatch[][] = []
+    const off = hydrationState.on('updated', (_state, next) => {
+      patches.push(next ?? [])
+    })
+
+    await postHydration(1)
+    off()
+
+    expect(patches).toHaveLength(1)
+    expect(patches[0]).toMatchObject([{ op: 'add', path: ['mismatches', 0] }])
+  })
+
+  it('keeps only the 20 most recent hydration mismatches', async () => {
+    for (let i = 0; i < 21; i++) {
+      await postHydration(i)
+    }
+
+    const { mismatches } = hydrationState.value()
+    expect(mismatches).toHaveLength(20)
+    expect(mismatches[0]!.componentName).toBe('C1')
+  })
+
+  it('does not emit when clearing unknown ids', () => {
+    let updates = 0
+    const off = hydrationState.on('updated', () => {
+      updates++
+    })
+
+    clearHydrationMismatches(['missing'])
+    off()
+
+    expect(updates).toBe(0)
+  })
+
+  it('ignores a duplicate HTML validation report', () => {
+    expect(storeHtmlValidateReport({ id: 'r1' } as never)).toBe(true)
+    expect(storeHtmlValidateReport({ id: 'r1' } as never)).toBe(false)
+    expect(htmlValidateState.value().reports).toHaveLength(1)
+  })
+})

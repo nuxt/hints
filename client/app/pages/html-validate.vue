@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import type { HtmlValidateReport } from '../../../src/runtime/html-validate/types'
-
 definePageMeta({
   title: 'HTML Validate',
   middleware: 'feature-gate',
   feature: 'htmlValidate',
 })
 
-const nuxtApp = useNuxtApp()
-
-const reports = computed(() => nuxtApp.$htmlValidateReports.value)
-
-function dismiss(id: string) {
-  nuxtApp.$htmlValidateReports.value = nuxtApp.$htmlValidateReports.value.filter((r: HtmlValidateReport) => r.id !== id)
-}
+const reports = useNuxtApp().$htmlValidateReports
 </script>
 
 <template>
@@ -27,7 +19,6 @@ function dismiss(id: string) {
         v-for="report in reports"
         :key="report.id"
         :report="report"
-        @dismiss="dismiss"
       />
     </template>
 

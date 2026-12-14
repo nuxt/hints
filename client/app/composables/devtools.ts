@@ -1,8 +1,9 @@
 import type { NuxtDevtoolsHostClient } from '@nuxt/devtools-kit/types'
 import type { DevToolsRpcClient } from '@vitejs/devtools-kit/client'
 import { getDevToolsRpcClient } from '@vitejs/devtools-kit/client'
-import { computed, shallowRef } from 'vue'
-import { RPC_NAMESPACE } from '../../../src/runtime/core/rpc-types'
+import type { Immutable } from '@vitejs/devtools-kit/utils/shared-state'
+import { computed, shallowRef, watch, type ShallowRef } from 'vue'
+import { RPC_NAMESPACE, type SharedStateKey } from '../../../src/runtime/core/rpc-types'
 
 function scopedRpc(client: DevToolsRpcClient) {
   return client.scope(RPC_NAMESPACE).rpc
@@ -87,6 +88,29 @@ export function useDevtoolsHost() {
 export function useHintsRpc() {
   start()
   return computed<HintsRpc | undefined>(() => kit.value && scopedRpc(kit.value))
+}
+
+/**
+ * A Hints shared-state slot from the Nuxt process, kept in sync over the DevTools RPC.
+ * Read-only: change it through the server `clear-*` actions.
+ */
+export function useHintsSharedState<T extends object>(key: SharedStateKey, initialValue: T): Readonly<ShallowRef<Immutable<T>>> {
+  start()
+  const value = shallowRef(initialValue) as ShallowRef<Immutable<T>>
+  let subscribed = false
+  watch(kit, (client) => {
+    if (!client || subscribed) return
+    subscribed = true
+    scopedRpc(client).sharedState(key, { initialValue: initialValue as Record<string, unknown> }).then((state) => {
+      value.value = state.value() as Immutable<T>
+      state.on('updated', (next) => {
+        value.value = next as Immutable<T>
+      })
+    }).catch((error) => {
+      console.warn(`[@nuxt/hints] Could not read the "${key}" shared state`, error)
+    })
+  }, { immediate: true })
+  return value
 }
 
 /** The window the user's app runs in, for overlays and measurements. */

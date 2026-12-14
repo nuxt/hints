@@ -1,21 +1,28 @@
+import { createSharedState } from '@vitejs/devtools-kit/utils/shared-state'
 import type { HydrationMismatchPayload } from './types'
-import { getRPC } from '../core/rpc'
+import type { HydrationSharedState } from '../core/rpc-types'
 import { errorResponse, jsonResponse, readJsonBody } from '../core/server/types'
 
-export const hydrationMismatches: HydrationMismatchPayload[] = []
+const MAX_MISMATCHES = 20
+
+export const hydrationState = createSharedState<HydrationSharedState>({
+  initialValue: { mismatches: [] },
+  enablePatches: true,
+})
 
 export function getHydrationMismatches() {
-  return { mismatches: hydrationMismatches }
+  return hydrationState.value()
 }
 
 export function clearHydrationMismatches(ids: string[]) {
-  for (const id of ids) {
-    const index = hydrationMismatches.findIndex(m => m.id === id)
-    if (index !== -1) {
-      hydrationMismatches.splice(index, 1)
+  hydrationState.mutate((state) => {
+    for (const id of ids) {
+      const index = state.mismatches.findIndex(m => m.id === id)
+      if (index !== -1) {
+        state.mismatches.splice(index, 1)
+      }
     }
-  }
-  getRPC()?.onHydrationCleared(ids)
+  })
 }
 
 export function getHandler() {
@@ -34,14 +41,12 @@ export async function postHandler(request: Request) {
     componentName: body.componentName,
     fileLocation: body.fileLocation,
   }
-  hydrationMismatches.push(payload)
-  if (hydrationMismatches.length > 20) {
-    const evicted = hydrationMismatches.shift()
-    if (evicted) {
-      getRPC()?.onHydrationCleared([evicted.id])
+  hydrationState.mutate((state) => {
+    state.mismatches.push(payload)
+    if (state.mismatches.length > MAX_MISMATCHES) {
+      state.mismatches.shift()
     }
-  }
-  getRPC()?.onHydrationMismatch(payload)
+  })
   return jsonResponse(payload, { status: 201 })
 }
 

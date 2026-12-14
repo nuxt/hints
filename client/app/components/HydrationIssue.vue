@@ -3,9 +3,9 @@ import { codeToHtml } from 'shiki/bundle/web'
 import { diffLines, type ChangeObject } from 'diff'
 import { transformerNotationDiff } from '@shikijs/transformers'
 import type { HydrationMismatchPayload, LocalHydrationMismatch } from '../../../src/runtime/hydration/types'
-import { HYDRATION_ROUTE } from '../utils/routes'
+import { SERVER_RPC_NAMES } from '../../../src/runtime/core/rpc-types'
 import { transformerRenderHtmlFold, attachFoldToggleListener } from 'shiki-transformer-fold'
-import { useHostBaseURL } from '../composables/host'
+import { useHintsRpc } from '../composables/devtools'
 
 const props = defineProps<{
   issue: Issue
@@ -68,12 +68,10 @@ function copy(text: string) {
   navigator.clipboard?.writeText(text).catch(() => { })
 }
 
+const rpc = useHintsRpc()
+
 function removeSelf() {
-  $fetch(HYDRATION_ROUTE, {
-    baseURL: useHostBaseURL(),
-    method: 'DELETE',
-    body: { id: [props.issue.id] },
-  })
+  rpc.value?.call(SERVER_RPC_NAMES.clearHydrationMismatches, [props.issue.id])
 }
 
 onMounted(() => {
