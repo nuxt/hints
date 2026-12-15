@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { openInEditor } from '../composables/devtools'
-import type { ComponentLazyLoadData, DirectImportInfo } from '../../../src/runtime/lazy-load/schema'
-import { LAZY_LOAD_ROUTE } from '../utils/routes'
-import { useHostBaseURL } from '../composables/host'
+import { openInEditor, useHintsRpc } from '../composables/devtools'
+import { SERVER_RPC_NAMES } from '../../../src/runtime/core/rpc-types'
 
 definePageMeta({
   title: 'Component Lazy Load',
@@ -11,16 +9,16 @@ definePageMeta({
 })
 
 const nuxtApp = useNuxtApp()
+const rpc = useHintsRpc()
 
 const entries = computed(() =>
   nuxtApp.$lazyLoadHints.value.filter(
-    (e: ComponentLazyLoadData) => e.state.directImports.some((i: DirectImportInfo) => !i.rendered),
+    e => e.state.directImports.some(i => !i.rendered),
   ),
 )
 
 async function dismiss(id: string) {
-  nuxtApp.$lazyLoadHints.value = nuxtApp.$lazyLoadHints.value.filter((e: ComponentLazyLoadData) => e.id !== id)
-  $fetch(`${LAZY_LOAD_ROUTE}/${id}`, { baseURL: useHostBaseURL(), method: 'DELETE' })
+  await rpc.value?.call(SERVER_RPC_NAMES.clearLazyLoadHint, id)
 }
 </script>
 
@@ -71,7 +69,7 @@ async function dismiss(id: string) {
           </thead>
           <tbody>
             <tr
-              v-for="imp in entry.state.directImports.filter((i: DirectImportInfo) => !i.rendered)"
+              v-for="imp in entry.state.directImports.filter(i => !i.rendered)"
               :key="imp.componentName"
               class="border-b border-neutral-100 dark:border-neutral-800 last:border-b-0"
             >

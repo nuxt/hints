@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { Immutable } from '@vitejs/devtools-kit/utils/shared-state'
 import type { HtmlValidateReport } from '../../../../src/runtime/html-validate/types'
 
 const htmlValidateReports = useNuxtApp().$htmlValidateReports
 const errorCount = computed(() =>
   htmlValidateReports.value.reduce(
-    (sum: number, report: HtmlValidateReport) => sum + report.results.reduce(
-      (rSum: number, result: { messages: unknown[] }) => rSum + result.messages.length,
+    (sum: number, report: Immutable<HtmlValidateReport>) => sum + report.results.reduce(
+      (rSum: number, result: Immutable<HtmlValidateReport>['results'][number]) => rSum + result.messages.length,
       0,
     ),
     0,

@@ -1,28 +1,35 @@
+import { createSharedState } from '@vitejs/devtools-kit/utils/shared-state'
 import type { HtmlValidateReport } from './types'
-import { getRPC } from '../core/rpc'
+import type { HtmlValidateSharedState } from '../core/rpc-types'
 import { errorResponse, jsonResponse, readJsonBody } from '../core/server/types'
 
-export const htmlValidateReports: HtmlValidateReport[] = []
+export const htmlValidateState = createSharedState<HtmlValidateSharedState>({
+  initialValue: { reports: [] },
+  // a patch can reach the panel before its initial snapshot and drop entries
+  enablePatches: false,
+})
 
 export function storeHtmlValidateReport(report: HtmlValidateReport) {
-  if (htmlValidateReports.some(existing => existing.id === report.id)) {
+  if (getHtmlValidateReports().some(existing => existing.id === report.id)) {
     return false
   }
-  htmlValidateReports.push(report)
-  getRPC()?.onHtmlValidateReport(report)
+  htmlValidateState.mutate((state) => {
+    state.reports.push(report)
+  })
   return true
 }
 
 export function getHtmlValidateReports() {
-  return htmlValidateReports
+  return htmlValidateState.value().reports
 }
 
 export function clearHtmlValidateReport(id: string) {
-  const index = htmlValidateReports.findIndex(r => r.id === id)
-  if (index !== -1) {
-    htmlValidateReports.splice(index, 1)
-  }
-  getRPC()?.onHtmlValidateDeleted(id)
+  htmlValidateState.mutate((state) => {
+    const index = state.reports.findIndex(r => r.id === id)
+    if (index !== -1) {
+      state.reports.splice(index, 1)
+    }
+  })
 }
 
 export function getHandler() {

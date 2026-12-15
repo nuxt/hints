@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { Result } from 'html-validate'
+import type { Immutable } from '@vitejs/devtools-kit/utils/shared-state'
 
 defineProps<{
-  result: Result
+  result: Immutable<Result>
 }>()
 </script>
 

@@ -6,6 +6,7 @@ import {
   getHandler as hydrationGet,
   postHandler as hydrationPost,
   deleteHandler as hydrationDelete,
+  hydrationState,
 } from './runtime/hydration/handlers'
 import {
   getLazyLoadHints,
@@ -13,6 +14,7 @@ import {
   getHandler as lazyLoadGet,
   postHandler as lazyLoadPost,
   deleteHandler as lazyLoadDelete,
+  lazyLoadState,
 } from './runtime/lazy-load/handlers'
 import {
   getHtmlValidateReports,
@@ -20,9 +22,13 @@ import {
   getHandler as htmlValidateGet,
   postHandler as htmlValidatePost,
   deleteHandler as htmlValidateDelete,
+  htmlValidateState,
 } from './runtime/html-validate/api-handlers'
 
 export {
+  hydrationState,
+  lazyLoadState,
+  htmlValidateState,
   getHydrationMismatches,
   clearHydrationMismatches,
   getLazyLoadHints,

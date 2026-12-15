@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { codeToHtml } from 'shiki'
 import type { HtmlValidateReport } from '../../../src/runtime/html-validate/types'
-import { HTML_VALIDATE_ROUTE } from '../utils/routes'
+import type { Immutable } from '@vitejs/devtools-kit/utils/shared-state'
+import { SERVER_RPC_NAMES } from '../../../src/runtime/core/rpc-types'
+import { useHintsRpc } from '../composables/devtools'
 import { attachFoldToggleListener, transformerRenderHtmlFold } from 'shiki-transformer-fold'
 
 const props = defineProps<{
-  report: HtmlValidateReport
+  report: Immutable<HtmlValidateReport>
 }>()
 
-const emit = defineEmits<{
-  dismiss: [id: string]
-}>()
+const rpc = useHintsRpc()
 
 const html = computedAsync(() => {
   return codeToHtml(props.report.html, {
@@ -23,8 +23,7 @@ const html = computedAsync(() => {
 })
 
 async function dismiss() {
-  emit('dismiss', props.report.id)
-  $fetch(`${HTML_VALIDATE_ROUTE}/${props.report.id}`, { baseURL: useHostBaseURL(), method: 'DELETE' })
+  await rpc.value?.call(SERVER_RPC_NAMES.clearHtmlValidateReport, props.report.id)
 }
 
 onMounted(() => {
