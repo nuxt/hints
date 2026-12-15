@@ -1,5 +1,5 @@
 // @ts-expect-error virtual file
-import { features, apiRoute, devServerOrigin } from '#shared/hints-config'
+import { features, apiRoute, devServerOrigin, devServerCA } from '#shared/hints-config'
 import type { FeaturesName } from './types'
 import type { FeatureOptionsMap } from '../feature-options'
 
@@ -29,4 +29,8 @@ export function getHintsApiRoute(): string {
 
 export function getDevServerOrigin(): string | null {
   return (devServerOrigin as string | null | undefined) ?? null
+}
+
+export function getDevServerCA(): string[] {
+  return (devServerCA as string[] | undefined) ?? []
 }

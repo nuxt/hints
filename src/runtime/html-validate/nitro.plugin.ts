@@ -5,8 +5,12 @@ import { stringify } from 'devalue'
 import type { HtmlValidateReport } from './types'
 import { format } from 'prettier/standalone'
 import html from 'prettier/parser-html'
-import { getDevServerOrigin, getFeatureOptions, getHintsApiRoute } from '../core/features'
+import { getDevServerCA, getDevServerOrigin, getFeatureOptions, getHintsApiRoute } from '../core/features'
 import { defu } from 'defu'
+import { request } from 'node:https'
+import { rootCertificates } from 'node:tls'
+
+const REPORT_TIMEOUT = 5000
 
 const DEFAULT_EXTENDS = [
   'html-validate:standard',
@@ -52,17 +56,44 @@ async function reportToDevServer(data: HtmlValidateReport) {
   // null when DevTools is off
   const origin = getDevServerOrigin()
   if (!origin) return
+  const url = new URL(`${getHintsApiRoute()}/html-validate`, origin)
+  const body = JSON.stringify(data)
+  const ca = getDevServerCA()
   try {
-    await fetch(new URL(`${getHintsApiRoute()}/html-validate`, origin), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(data),
-      signal: AbortSignal.timeout(5000),
-    })
+    if (url.protocol === 'https:' && ca.length) {
+      await postWithCA(url, body, ca)
+    }
+    else {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(REPORT_TIMEOUT),
+      })
+    }
   }
   catch (error) {
     console.debug('[hints] Could not report the html-validate result to the dev server', error)
   }
+}
+
+// `fetch` cannot take extra CAs: trust the dev certificate for this request only, verification stays on
+function postWithCA(url: URL, body: string, ca: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) },
+      ca: [...rootCertificates, ...ca],
+      timeout: REPORT_TIMEOUT,
+    }, (res) => {
+      res.resume()
+      res.on('end', resolve)
+      res.on('error', reject)
+    })
+    req.on('timeout', () => req.destroy(new Error('Request timed out')))
+    req.on('error', reject)
+    req.end(body)
+  })
 }
 
 function getRequestPath(event: unknown): string {

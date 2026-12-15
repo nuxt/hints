@@ -73,6 +73,14 @@ export function createHintsHandler(): HintsRequestHandler {
     if (!handler) {
       return errorResponse(405, 'Method Not Allowed')
     }
-    return handler(request, id ? decodeURIComponent(id) : undefined)
+    let decodedId: string | undefined
+    try {
+      decodedId = id ? decodeURIComponent(id) : undefined
+    }
+    catch {
+      // malformed percent-encoding such as `%ZZ`
+      return errorResponse(400, 'Bad Request')
+    }
+    return handler(request, decodedId)
   }
 }

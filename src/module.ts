@@ -6,6 +6,8 @@ import type { Features } from './runtime/core/types'
 import { isFeatureDevtoolsEnabled, isFeatureEnabled } from './features'
 import { HINTS_ROUTE } from './runtime/core/server/types'
 import { joinURL } from 'ufo'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 // Module options TypeScript interface definition
 export interface ModuleOptions {
@@ -40,12 +42,18 @@ export default defineNuxtModule<ModuleOptions>({
     }
     const resolver = createResolver(import.meta.url)
 
+    let devServerCaRoot: string | undefined
+    nuxt.hook('listen', (_server, listener) => {
+      devServerCaRoot = (listener as { https?: { caRoot?: string } }).https?.caRoot
+    })
+
     const hintsConfig = addTemplate({
       filename: 'hints-config.mjs',
       getContents: () => [
         `export const features = ${JSON.stringify(options.features)}`,
         `export const apiRoute = ${JSON.stringify(joinURL(nuxt.options.app.baseURL, HINTS_ROUTE))}`,
         `export const devServerOrigin = ${JSON.stringify(options.devtools ? getDevServerOrigin(nuxt.options.devServer.url) : null)}`,
+        `export const devServerCA = ${JSON.stringify(options.devtools ? getDevServerCA(nuxt.options.devServer.https, devServerCaRoot) : [])}`,
       ].join('\n'),
       write: true,
     })
@@ -121,4 +129,19 @@ function getDevServerOrigin(url: string | undefined): string | null {
   catch {
     return null
   }
+}
+
+/** Certificates the Nitro server trusts when reporting to a `nuxt dev --https` server, since Node ignores the system trust store. */
+function getDevServerCA(https: unknown, caRoot: string | undefined): string[] {
+  const ca: string[] = []
+  const cert = https && typeof https === 'object' && 'cert' in https ? https.cert : undefined
+  if (typeof cert === 'string') {
+    // `devServer.https.cert` is either the PEM itself or a path to it
+    if (cert.includes('-----BEGIN')) ca.push(cert)
+    else if (existsSync(cert)) ca.push(readFileSync(cert, 'utf8'))
+  }
+  // mkcert-issued certificates chain up to its local root
+  const rootCA = caRoot ? join(caRoot, 'rootCA.pem') : undefined
+  if (rootCA && existsSync(rootCA)) ca.push(readFileSync(rootCA, 'utf8'))
+  return ca
 }

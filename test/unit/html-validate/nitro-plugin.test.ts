@@ -67,6 +67,26 @@ vi.mock('../../../src/runtime/core/features', () => ({
   getFeatureOptions: () => undefined,
   getHintsApiRoute: () => '/__nuxt_hints',
   getDevServerOrigin: () => devServerOrigin.value,
+  getDevServerCA: () => devServerCA.value,
+}))
+
+const devServerCA = vi.hoisted(() => ({ value: [] as string[] }))
+
+const httpsRequest = vi.hoisted(() => vi.fn((_url: URL, _options: Record<string, unknown>, onResponse: (res: unknown) => void) => {
+  const req = {
+    on: () => req,
+    end: () => {
+      onResponse({
+        resume: () => {},
+        on: (event: string, cb: () => void) => event === 'end' && cb(),
+      })
+    },
+  }
+  return req
+}))
+
+vi.mock('node:https', () => ({
+  request: httpsRequest,
 }))
 
 const fetchMock = vi.hoisted(() => vi.fn(async () => new Response(null, { status: 201 })))
@@ -88,6 +108,8 @@ describe('html-validate nitro plugin', () => {
     fetchMock.mockClear()
     validateString.mockClear()
     devServerOrigin.value = 'http://localhost:3000'
+    devServerCA.value = []
+    httpsRequest.mockClear()
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -140,6 +162,22 @@ describe('html-validate nitro plugin', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit]
     expect(url.href).toBe('http://localhost:3000/__nuxt_hints/html-validate')
     expect(JSON.parse(init.body as string)).toMatchObject({ path: '/demo' })
+  })
+
+  it('trusts the dev certificate when reporting to an https dev server', async () => {
+    devServerOrigin.value = 'https://localhost:3000'
+    devServerCA.value = ['-----BEGIN CERTIFICATE-----dev']
+    plugin()
+
+    await hookHandlers.get('render:html')?.(createHtmlContext(), { event: { url: new URL('https://localhost/demo') } })
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(httpsRequest).toHaveBeenCalledTimes(1)
+    const [url, options] = httpsRequest.mock.calls[0]!
+    expect(url.href).toBe('https://localhost:3000/__nuxt_hints/html-validate')
+    expect(options.method).toBe('POST')
+    expect(options.ca).toContain('-----BEGIN CERTIFICATE-----dev')
+    expect(options).not.toHaveProperty('rejectUnauthorized')
   })
 
   it('does not post a report when the Hints API is not registered (devtools off)', async () => {
