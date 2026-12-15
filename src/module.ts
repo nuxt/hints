@@ -1,9 +1,13 @@
-import { defineNuxtModule, addPlugin, createResolver, addBuildPlugin, addComponent, addServerPlugin, addTemplate } from '@nuxt/kit'
+import { defineNuxtModule, addPlugin, createResolver, addBuildPlugin, addComponent, addNitroPlugin, addTemplate } from '@nuxt/kit'
 import { setupDevToolsUI } from './devtools'
 import { InjectHydrationPlugin } from './plugins/hydration'
 import { LazyLoadHintPlugin } from './plugins/lazy-load'
 import type { Features } from './runtime/core/types'
 import { isFeatureDevtoolsEnabled, isFeatureEnabled } from './features'
+import { HINTS_ROUTE } from './runtime/core/server/types'
+import { joinURL } from 'ufo'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 // Module options TypeScript interface definition
 export interface ModuleOptions {
@@ -17,6 +21,10 @@ export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: moduleName,
     configKey: 'hints',
+    compatibility: {
+      // `nuxt/server` hooks and per-server-API dev handlers
+      nuxt: '>=4.6.0',
+    },
   },
   defaults: {
     devtools: true,
@@ -32,15 +40,21 @@ export default defineNuxtModule<ModuleOptions>({
     if (!nuxt.options.dev) {
       return
     }
-    nuxt.options.nitro.experimental = nuxt.options.nitro.experimental || {}
-    nuxt.options.nitro.experimental.websocket = true
-
     const resolver = createResolver(import.meta.url)
 
-    const hintsConfigContent = `export const features = ${JSON.stringify(options.features)}`
+    let devServerCaRoot: string | undefined
+    nuxt.hook('listen', (_server, listener) => {
+      devServerCaRoot = (listener as { https?: { caRoot?: string } }).https?.caRoot
+    })
+
     const hintsConfig = addTemplate({
       filename: 'hints-config.mjs',
-      getContents: () => hintsConfigContent,
+      getContents: () => [
+        `export const features = ${JSON.stringify(options.features)}`,
+        `export const apiRoute = ${JSON.stringify(joinURL(nuxt.options.app.baseURL, HINTS_ROUTE))}`,
+        `export const devServerOrigin = ${JSON.stringify(options.devtools ? getDevServerOrigin(nuxt.options.devServer.url) : null)}`,
+        `export const devServerCA = ${JSON.stringify(options.devtools ? getDevServerCA(nuxt.options.devServer.https, devServerCaRoot) : [])}`,
+      ].join('\n'),
       write: true,
     })
 
@@ -79,14 +93,14 @@ export default defineNuxtModule<ModuleOptions>({
     if (isFeatureEnabled(options, 'thirdPartyScripts')) {
       addPlugin(resolver.resolve('./runtime/third-party-scripts/plugin.client'))
       if (isFeatureDevtoolsEnabled(options, 'thirdPartyScripts')) {
-        addServerPlugin(resolver.resolve('./runtime/third-party-scripts/nitro.plugin'))
+        addNitroPlugin(resolver.resolve('./runtime/third-party-scripts/nitro.plugin'))
       }
     }
 
     // html-validate
     if (isFeatureEnabled(options, 'htmlValidate')) {
       addPlugin(resolver.resolve('./runtime/html-validate/plugin.client'))
-      addServerPlugin(resolver.resolve('./runtime/html-validate/nitro.plugin'))
+      addNitroPlugin(resolver.resolve('./runtime/html-validate/nitro.plugin'))
     }
 
     nuxt.hook('prepare:types', ({ references }) => {
@@ -103,3 +117,31 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.build.transpile.push(moduleName)
   },
 })
+
+/** Origin the Nitro server reaches the dev server on; a wildcard bind address is not connectable everywhere (Windows). */
+function getDevServerOrigin(url: string | undefined): string | null {
+  if (!url) return null
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname === '0.0.0.0' || parsed.hostname === '[::]') parsed.hostname = 'localhost'
+    return parsed.origin
+  }
+  catch {
+    return null
+  }
+}
+
+/** Certificates the Nitro server trusts when reporting to a `nuxt dev --https` server, since Node ignores the system trust store. */
+function getDevServerCA(https: unknown, caRoot: string | undefined): string[] {
+  const ca: string[] = []
+  const cert = https && typeof https === 'object' && 'cert' in https ? https.cert : undefined
+  if (typeof cert === 'string') {
+    // `devServer.https.cert` is either the PEM itself or a path to it
+    if (cert.includes('-----BEGIN')) ca.push(cert)
+    else if (existsSync(cert)) ca.push(readFileSync(cert, 'utf8'))
+  }
+  // mkcert-issued certificates chain up to its local root
+  const rootCA = caRoot ? join(caRoot, 'rootCA.pem') : undefined
+  if (rootCA && existsSync(rootCA)) ca.push(readFileSync(rootCA, 'utf8'))
+  return ca
+}
