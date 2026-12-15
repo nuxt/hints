@@ -28,17 +28,18 @@ describe('hints shared state', () => {
     })
   })
 
-  it('emits a patch for each stored hydration mismatch', async () => {
-    const patches: SharedStatePatch[][] = []
-    const off = hydrationState.on('updated', (_state, next) => {
-      patches.push(next ?? [])
+  it('sends the full state, not patches, for each stored hydration mismatch', async () => {
+    const updates: { state: unknown, patches: SharedStatePatch[] | undefined }[] = []
+    const off = hydrationState.on('updated', (state, patches) => {
+      updates.push({ state, patches })
     })
 
     await postHydration(1)
     off()
 
-    expect(patches).toHaveLength(1)
-    expect(patches[0]).toMatchObject([{ op: 'add', path: ['mismatches', 0] }])
+    expect(updates).toHaveLength(1)
+    expect(updates[0]!.patches).toBeUndefined()
+    expect(updates[0]!.state).toMatchObject({ mismatches: [{ componentName: 'C1' }] })
   })
 
   it('keeps only the 20 most recent hydration mismatches', async () => {

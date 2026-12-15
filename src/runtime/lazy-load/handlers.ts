@@ -7,7 +7,8 @@ import { errorResponse, jsonResponse, readJsonBody } from '../core/server/types'
 
 export const lazyLoadState = createSharedState<LazyLoadSharedState>({
   initialValue: { hints: [] },
-  enablePatches: true,
+  // a patch can reach the panel before its initial snapshot and drop entries
+  enablePatches: false,
 })
 
 export function getLazyLoadHints() {

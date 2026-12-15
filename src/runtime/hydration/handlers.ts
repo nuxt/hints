@@ -7,7 +7,8 @@ const MAX_MISMATCHES = 20
 
 export const hydrationState = createSharedState<HydrationSharedState>({
   initialValue: { mismatches: [] },
-  enablePatches: true,
+  // a patch can reach the panel before its initial snapshot and drop entries
+  enablePatches: false,
 })
 
 export function getHydrationMismatches() {

@@ -5,7 +5,8 @@ import { errorResponse, jsonResponse, readJsonBody } from '../core/server/types'
 
 export const htmlValidateState = createSharedState<HtmlValidateSharedState>({
   initialValue: { reports: [] },
-  enablePatches: true,
+  // a patch can reach the panel before its initial snapshot and drop entries
+  enablePatches: false,
 })
 
 export function storeHtmlValidateReport(report: HtmlValidateReport) {

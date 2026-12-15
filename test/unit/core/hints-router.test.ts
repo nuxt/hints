@@ -104,12 +104,14 @@ describe('hints handler', () => {
   })
 
   it('DELETE /lazy-load/:id responds 400 on malformed percent-encoding', async () => {
-    lazyLoadData.push(lazyLoadPayload)
+    lazyLoadState.mutate((state) => {
+      state.hints.push(lazyLoadPayload)
+    })
 
     const res = await request('/lazy-load/%ZZ', { method: 'DELETE' })
 
     expect(res.status).toBe(400)
-    expect(lazyLoadData).toHaveLength(1)
+    expect(getLazyLoadHints()).toHaveLength(1)
   })
 
   it('POST /hydration responds 201 with the stored payload', async () => {
