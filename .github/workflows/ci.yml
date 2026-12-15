@@ -55,6 +55,8 @@ jobs:
           # fail loudly if the overrides block drifted and nothing was substituted
           test "$(grep -c -- '-nightly@5x' pnpm-workspace.yaml)" -eq 5
       - run: pnpm install --no-frozen-lockfile
+      # Nuxt 5 leaves `nitro` as an optional peer the app installs itself
+      - run: pnpm add -D -w nitro@latest
       - run: pnpm dev:prepare
       - run: pnpm prepack
       - run: pnpm test:types
