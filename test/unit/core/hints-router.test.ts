@@ -176,6 +176,13 @@ describe('hints handler', () => {
     expect(getHtmlValidateReports()).toHaveLength(1)
   })
 
+  it('POST /html-validate responds 400 on a message without a position', async () => {
+    const res = await post('/html-validate', { id: 'report-2', path: '/', html: '', results: [{ messages: [{ message: 'x', severity: 2 }] }] })
+
+    expect(res.status).toBe(400)
+    expect(getHtmlValidateReports()).toHaveLength(0)
+  })
+
   it('POST /html-validate responds 400 on a report without results', async () => {
     const res = await post('/html-validate', { id: 'broken' })
 

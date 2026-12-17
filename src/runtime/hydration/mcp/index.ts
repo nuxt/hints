@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { toStandardJsonSchema } from '@valibot/to-json-schema'
 import { SERVER_RPC_NAMES } from '../../core/rpc-types'
 import { clearHydrationMismatches, getHydrationMismatches } from '../handlers'
+import { UNTRUSTED_DATA_NOTE } from '../../core/mcp/types'
 import type { HintsRpcFunction } from '../../core/mcp/types'
 
 const tags = ['nuxt-hints', 'hydration']
@@ -12,7 +13,7 @@ export const getHydrationMismatchesTool = {
   handler: getHydrationMismatches,
   agent: {
     title: 'List hydration mismatches',
-    description: 'List the hydration mismatches Nuxt Hints recorded in the running app (latest 20). Each entry has an id, the component name, its source file, and the HTML rendered on the server (htmlPreHydration) and on the client (htmlPostHydration). Compare the two HTML strings to find the non-deterministic value, then fix it in the source file.',
+    description: `List the hydration mismatches Nuxt Hints recorded in the running app (latest 20). Each entry has an id, the component name, its source file, and the HTML rendered on the server (htmlPreHydration) and on the client (htmlPostHydration). Compare the two HTML strings to find the non-deterministic value, then fix it in the source file. ${UNTRUSTED_DATA_NOTE}`,
     safety: 'read',
     tags,
   },

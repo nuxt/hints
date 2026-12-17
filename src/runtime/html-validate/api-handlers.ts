@@ -1,4 +1,5 @@
 import { createSharedState } from '@vitejs/devtools-kit/utils/shared-state'
+import type { Message } from 'html-validate'
 import type { HtmlValidateReport } from './types'
 import type { HtmlValidateSharedState } from '../core/rpc-types'
 import { errorResponse, jsonResponse, readJsonBody } from '../core/server/types'
@@ -62,5 +63,14 @@ function isHtmlValidateReport(body: unknown): body is HtmlValidateReport {
     && typeof report.path === 'string'
     && typeof report.html === 'string'
     && Array.isArray(report.results)
-    && report.results.every(result => Array.isArray(result?.messages))
+    && report.results.every(result => Array.isArray(result?.messages) && result.messages.every(isMessage))
+}
+
+function isMessage(message: unknown): boolean {
+  const m = message as Partial<Message> | null | undefined
+  return typeof m?.message === 'string'
+    && (typeof m.ruleId === 'string' || m.ruleId === undefined)
+    && typeof m.severity === 'number'
+    && typeof m.line === 'number'
+    && typeof m.column === 'number'
 }
