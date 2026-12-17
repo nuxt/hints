@@ -40,8 +40,8 @@ export function getHandler() {
 }
 
 export async function postHandler(request: Request) {
-  const body = await readJsonBody<HtmlValidateReport>(request)
-  if (!body || typeof body.id !== 'string') {
+  const body = await readJsonBody<unknown>(request)
+  if (!isHtmlValidateReport(body)) {
     return errorResponse(400, 'Invalid payload')
   }
   storeHtmlValidateReport(body)
@@ -54,4 +54,13 @@ export function deleteHandler(_request: Request, id: string | undefined) {
   }
   clearHtmlValidateReport(id)
   return new Response(null, { status: 204 })
+}
+
+function isHtmlValidateReport(body: unknown): body is HtmlValidateReport {
+  const report = body as Partial<HtmlValidateReport> | null | undefined
+  return typeof report?.id === 'string'
+    && typeof report.path === 'string'
+    && typeof report.html === 'string'
+    && Array.isArray(report.results)
+    && report.results.every(result => Array.isArray(result?.messages))
 }

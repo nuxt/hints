@@ -170,10 +170,17 @@ describe('hints handler', () => {
   })
 
   it('POST /html-validate responds 201', async () => {
-    const res = await post('/html-validate', { id: 'report-1' })
+    const res = await post('/html-validate', { id: 'report-1', path: '/', html: '<p></p>', results: [{ messages: [] }] })
 
     expect(res.status).toBe(201)
     expect(getHtmlValidateReports()).toHaveLength(1)
+  })
+
+  it('POST /html-validate responds 400 on a report without results', async () => {
+    const res = await post('/html-validate', { id: 'broken' })
+
+    expect(res.status).toBe(400)
+    expect(getHtmlValidateReports()).toHaveLength(0)
   })
 
   it('unknown routes respond 404 instead of falling through', async () => {
