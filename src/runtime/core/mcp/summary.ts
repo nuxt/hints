@@ -1,9 +1,9 @@
 import type { DevToolsNodeContext } from '@vitejs/devtools-kit'
 import type { Immutable } from '@vitejs/devtools-kit/utils/shared-state'
-import { RPC_NAMESPACE } from '../runtime/core/rpc-types'
-import type { HydrationMismatchPayload } from '../runtime/hydration/types'
-import type { ComponentLazyLoadData } from '../runtime/lazy-load/schema'
-import type { HtmlValidateReport } from '../runtime/html-validate/types'
+import { RPC_NAMESPACE } from '../rpc-types'
+import type { HydrationMismatchPayload } from '../../hydration/types'
+import type { ComponentLazyLoadData } from '../../lazy-load/schema'
+import type { HtmlValidateReport } from '../../html-validate/types'
 
 export const SUMMARY_ID = `${RPC_NAMESPACE}:summary`
 

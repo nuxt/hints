@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 import { toStandardJsonSchema } from '@valibot/to-json-schema'
-import { SERVER_RPC_NAMES } from '../runtime/core/rpc-types'
-import { clearHtmlValidateReport, getHtmlValidateReports } from '../runtime/html-validate/api-handlers'
-import type { HintsRpcFunction } from './types'
+import { SERVER_RPC_NAMES } from '../../core/rpc-types'
+import { clearHtmlValidateReport, getHtmlValidateReports } from '../api-handlers'
+import type { HintsRpcFunction } from '../../core/mcp/types'
 
 const tags = ['nuxt-hints', 'html-validate', 'accessibility']
 
@@ -12,7 +12,7 @@ export const getHtmlValidateReportsTool = {
   handler: getHtmlValidateReports,
   agent: {
     title: 'List HTML validation reports',
-    description: 'List the html-validate reports for the pages the dev server rendered: the route (path), the formatted HTML, and the html-validate results with each rule violation (ruleId, message, line and column in that HTML). Use it to find invalid or inaccessible markup, then fix the component that renders it.',
+    description: 'List the html-validate reports for the pages the dev server rendered with errors (streamed renders are skipped, and a page without a report is not proven valid): the route (path), the formatted HTML, and the html-validate results with each rule violation (ruleId, message, line and column in that HTML). Use it to find invalid or inaccessible markup, then fix the component that renders it.',
     safety: 'read',
     tags,
   },

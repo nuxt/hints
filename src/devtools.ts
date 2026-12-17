@@ -18,7 +18,7 @@ import {
   getLazyLoadHints,
   getHtmlValidateReports,
 } from './devtools-handlers'
-import { HINTS_RPC_FUNCTIONS, registerHintsAgentSurface } from './mcp'
+import { HINTS_RPC_FUNCTIONS, registerHintsAgentSurface } from './runtime/core/mcp'
 
 const DEVTOOLS_UI_ROUTE = '/__nuxt-hints'
 const DEVTOOLS_UI_LOCAL_PORT = 3300

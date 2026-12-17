@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 import { toStandardJsonSchema } from '@valibot/to-json-schema'
-import { SERVER_RPC_NAMES } from '../runtime/core/rpc-types'
-import { clearLazyLoadHint, getLazyLoadHints } from '../runtime/lazy-load/handlers'
-import type { HintsRpcFunction } from './types'
+import { SERVER_RPC_NAMES } from '../../core/rpc-types'
+import { clearLazyLoadHint, getLazyLoadHints } from '../handlers'
+import type { HintsRpcFunction } from '../../core/mcp/types'
 
 const tags = ['nuxt-hints', 'lazy-load', 'performance']
 
@@ -12,7 +12,7 @@ export const getLazyLoadHintsTool = {
   handler: getLazyLoadHints,
   agent: {
     title: 'List lazy-load suggestions',
-    description: 'List, per route, the components that are imported directly and whether each was rendered during SSR or hydration. An import with rendered: false is a candidate for lazy loading: add the Lazy prefix to the component, or wrap the import in defineAsyncComponent, in the file named by importedBy.',
+    description: 'List, per route, the components that are imported directly but were not rendered during SSR or hydration. Each is a candidate for lazy loading: add the Lazy prefix to the component, or wrap the import in defineAsyncComponent, in the file named by importedBy.',
     safety: 'read',
     tags,
   },

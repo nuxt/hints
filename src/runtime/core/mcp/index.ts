@@ -1,10 +1,10 @@
 /**
  * Agent surface of Nuxt Hints on the Nuxt DevTools MCP route (`/__devtools/__mcp`):
- * one file per feature, each with the RPC functions it registers.
+ * each feature keeps the RPC functions it registers in its own `mcp` folder.
  */
-import { clearHydrationMismatchesTool, getHydrationMismatchesTool } from './hydration'
-import { clearLazyLoadHintTool, getLazyLoadHintsTool } from './lazy-load'
-import { clearHtmlValidateReportTool, getHtmlValidateReportsTool } from './html-validate'
+import { clearHydrationMismatchesTool, getHydrationMismatchesTool } from '../../hydration/mcp'
+import { clearLazyLoadHintTool, getLazyLoadHintsTool } from '../../lazy-load/mcp'
+import { clearHtmlValidateReportTool, getHtmlValidateReportsTool } from '../../html-validate/mcp'
 import type { HintsRpcFunction } from './types'
 
 export const HINTS_RPC_FUNCTIONS: HintsRpcFunction[] = [

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { SUMMARY_ID, formatHintsSummary, registerHintsAgentSurface } from '../../../src/mcp'
-import type { HintsSnapshot } from '../../../src/mcp'
+import { SUMMARY_ID, formatHintsSummary, registerHintsAgentSurface } from '../../../src/runtime/core/mcp'
+import type { HintsSnapshot } from '../../../src/runtime/core/mcp'
 
 const empty: HintsSnapshot = { hydration: [], lazyLoad: [], htmlValidate: [] }
 

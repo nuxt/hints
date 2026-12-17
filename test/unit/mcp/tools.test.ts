@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { HINTS_RPC_FUNCTIONS } from '../../../src/mcp'
-import { clearHydrationMismatchesTool } from '../../../src/mcp/hydration'
-import { clearLazyLoadHintTool } from '../../../src/mcp/lazy-load'
+import { HINTS_RPC_FUNCTIONS } from '../../../src/runtime/core/mcp'
+import { clearHydrationMismatchesTool } from '../../../src/runtime/hydration/mcp'
+import { clearLazyLoadHintTool } from '../../../src/runtime/lazy-load/mcp'
 
 describe('mcp tools', () => {
   it('exposes every Hints RPC function to agents', () => {

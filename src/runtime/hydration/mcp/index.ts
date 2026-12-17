@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 import { toStandardJsonSchema } from '@valibot/to-json-schema'
-import { SERVER_RPC_NAMES } from '../runtime/core/rpc-types'
-import { clearHydrationMismatches, getHydrationMismatches } from '../runtime/hydration/handlers'
-import type { HintsRpcFunction } from './types'
+import { SERVER_RPC_NAMES } from '../../core/rpc-types'
+import { clearHydrationMismatches, getHydrationMismatches } from '../handlers'
+import type { HintsRpcFunction } from '../../core/mcp/types'
 
 const tags = ['nuxt-hints', 'hydration']
 
