@@ -8,6 +8,8 @@ import { HINTS_ROUTE } from './runtime/core/server/types'
 import { joinURL } from 'ufo'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
+import { setHtmlValidateReportToken } from './runtime/html-validate/api-handlers'
 
 // Module options TypeScript interface definition
 export interface ModuleOptions {
@@ -59,6 +61,16 @@ export default defineNuxtModule<ModuleOptions>({
     })
 
     nuxt.options.alias['#shared/hints-config'] = hintsConfig.dst
+
+    // html-validate reports come from the Nitro server, so only it gets the token
+    const reportToken = randomBytes(32).toString('base64url')
+    setHtmlValidateReportToken(reportToken)
+    const hintsServerConfig = addTemplate({
+      filename: 'hints-server-config.mjs',
+      getContents: () => `export const reportToken = ${JSON.stringify(reportToken)}`,
+      write: true,
+    })
+    nuxt.options.alias['#shared/hints-server-config'] = hintsServerConfig.dst
 
     // core
     addPlugin(resolver.resolve('./runtime/core/plugins/features.client'))

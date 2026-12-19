@@ -1,5 +1,8 @@
 export const HINTS_ROUTE = '/__nuxt_hints'
 
+/** Header carrying the per-process token that the dev server requires on html-validate reports. */
+export const REPORT_TOKEN_HEADER = 'x-nuxt-hints-token'
+
 export type HintsRequestHandler = (request: Request, path: string) => Response | Promise<Response>
 
 export function jsonResponse(data: unknown, init: ResponseInit = {}): Response {

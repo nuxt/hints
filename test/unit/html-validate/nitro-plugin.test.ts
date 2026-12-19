@@ -72,6 +72,10 @@ vi.mock('../../../src/runtime/core/features', () => ({
 
 const devServerCA = vi.hoisted(() => ({ value: [] as string[] }))
 
+vi.mock('../../../src/runtime/core/server/report-token', () => ({
+  getReportToken: () => 'test-token',
+}))
+
 const httpsRequest = vi.hoisted(() => vi.fn((_url: URL, _options: Record<string, unknown>, onResponse: (res: unknown) => void) => {
   const req = {
     on: () => req,
@@ -142,6 +146,7 @@ describe('html-validate nitro plugin', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit]
     expect(url.href).toBe('http://localhost:3000/__nuxt_hints/html-validate')
     expect(init.method).toBe('POST')
+    expect(init.headers).toMatchObject({ 'x-nuxt-hints-token': 'test-token' })
     expect(JSON.parse(init.body as string)).toMatchObject({
       id: 'report-1',
       path: '/demo',
@@ -177,6 +182,7 @@ describe('html-validate nitro plugin', () => {
     expect(url.href).toBe('https://localhost:3000/__nuxt_hints/html-validate')
     expect(options.method).toBe('POST')
     expect(options.ca).toContain('-----BEGIN CERTIFICATE-----dev')
+    expect(options.headers).toMatchObject({ 'x-nuxt-hints-token': 'test-token' })
     expect(options).not.toHaveProperty('rejectUnauthorized')
   })
 

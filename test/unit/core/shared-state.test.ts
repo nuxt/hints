@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { createHintsHandler } from '../../../src/devtools-handlers'
 import { hydrationState, clearHydrationMismatches } from '../../../src/runtime/hydration/handlers'
 import { lazyLoadState } from '../../../src/runtime/lazy-load/handlers'
-import { htmlValidateState, storeHtmlValidateReport } from '../../../src/runtime/html-validate/api-handlers'
+import { htmlValidateState, storeHtmlValidateReport, clearHtmlValidateReport } from '../../../src/runtime/html-validate/api-handlers'
 import type { SharedStatePatch } from '@vitejs/devtools-kit/utils/shared-state'
 
 const handle = createHintsHandler()
@@ -58,10 +58,18 @@ describe('hints shared state', () => {
       updates++
     })
 
-    clearHydrationMismatches(['missing'])
+    expect(clearHydrationMismatches(['missing'])).toEqual({ removed: 0 })
     off()
 
     expect(updates).toBe(0)
+  })
+
+  it('reports how many entries a clear removed', async () => {
+    await postHydration(1)
+    await postHydration(2)
+    const [first] = hydrationState.value().mismatches
+    expect(clearHydrationMismatches([first!.id, 'missing'])).toEqual({ removed: 1 })
+    expect(clearHtmlValidateReport('missing')).toEqual({ removed: 0 })
   })
 
   it('ignores a duplicate HTML validation report', () => {
