@@ -91,6 +91,21 @@ describe('mcp summary', () => {
     expect(summary).not.toContain('\n## Fix')
   })
 
+  it('keeps ids whole so the dismiss tools can match them', () => {
+    const longId = `${encodeURIComponent(`/${'a'.repeat(400)}`)}-1734000000000`
+    const summary = formatHintsSummary({
+      ...empty,
+      hydration: [{ id: 'm`1', componentName: 'Clock', fileLocation: 'components/Clock.vue', htmlPreHydration: '', htmlPostHydration: '' }],
+      lazyLoad: [{
+        id: longId,
+        route: `/${'a'.repeat(400)}`,
+        state: { pageLoaded: true, hasReported: true, directImports: [{ componentName: 'Modal', importSource: 'x', importedBy: 'y', rendered: false }] },
+      }],
+    })
+    expect(summary).toContain(`(id: \`${longId}\`)`)
+    expect(summary).toContain('(id: ``m`1``)')
+  })
+
   it('skips a malformed report and still lists the other hints', () => {
     const broken = { id: 'broken', path: '/broken' } as unknown as HintsSnapshot['htmlValidate'][number]
     const summary = formatHintsSummary({
