@@ -1,4 +1,4 @@
-import { defineNuxtModule, addPlugin, createResolver, addBuildPlugin, addComponent, addNitroPlugin, addTemplate } from '@nuxt/kit'
+import { defineNuxtModule, addPlugin, createResolver, addBuildPlugin, addComponent, addRendererPlugin, addTemplate } from '@nuxt/kit'
 import { setupDevToolsUI } from './devtools'
 import { InjectHydrationPlugin } from './plugins/hydration'
 import { LazyLoadHintPlugin } from './plugins/lazy-load'
@@ -24,8 +24,8 @@ export default defineNuxtModule<ModuleOptions>({
     name: moduleName,
     configKey: 'hints',
     compatibility: {
-      // `nuxt/server` hooks and per-server-API dev handlers
-      nuxt: '>=4.6.0',
+      // `nuxt/server` dev handlers and renderer plugins (`addRendererPlugin`)
+      nuxt: '>=4.7.0',
     },
   },
   defaults: {
@@ -62,7 +62,7 @@ export default defineNuxtModule<ModuleOptions>({
 
     nuxt.options.alias['#shared/hints-config'] = hintsConfig.dst
 
-    // html-validate reports come from the Nitro server, so only it gets the token
+    // html-validate reports come from the server renderer, so only it gets the token
     const reportToken = randomBytes(32).toString('base64url')
     setHtmlValidateReportToken(reportToken)
     const hintsServerConfig = addTemplate({
@@ -105,14 +105,14 @@ export default defineNuxtModule<ModuleOptions>({
     if (isFeatureEnabled(options, 'thirdPartyScripts')) {
       addPlugin(resolver.resolve('./runtime/third-party-scripts/plugin.client'))
       if (isFeatureDevtoolsEnabled(options, 'thirdPartyScripts')) {
-        addNitroPlugin(resolver.resolve('./runtime/third-party-scripts/nitro.plugin'))
+        addRendererPlugin(resolver.resolve('./runtime/third-party-scripts/renderer-plugin'))
       }
     }
 
     // html-validate
     if (isFeatureEnabled(options, 'htmlValidate')) {
       addPlugin(resolver.resolve('./runtime/html-validate/plugin.client'))
-      addNitroPlugin(resolver.resolve('./runtime/html-validate/nitro.plugin'))
+      addRendererPlugin(resolver.resolve('./runtime/html-validate/renderer-plugin'))
     }
 
     nuxt.hook('prepare:types', ({ references }) => {
@@ -130,7 +130,7 @@ export default defineNuxtModule<ModuleOptions>({
   },
 })
 
-/** Origin the Nitro server reaches the dev server on; a wildcard bind address is not connectable everywhere (Windows). */
+/** Origin the server renderer reaches the dev server on; a wildcard bind address is not connectable everywhere (Windows). */
 function getDevServerOrigin(url: string | undefined): string | null {
   if (!url) return null
   try {
@@ -143,7 +143,7 @@ function getDevServerOrigin(url: string | undefined): string | null {
   }
 }
 
-/** Certificates the Nitro server trusts when reporting to a `nuxt dev --https` server, since Node ignores the system trust store. */
+/** Certificates the server renderer trusts when reporting to a `nuxt dev --https` server, since Node ignores the system trust store. */
 function getDevServerCA(https: unknown, caRoot: string | undefined): string[] {
   const ca: string[] = []
   const cert = https && typeof https === 'object' && 'cert' in https ? https.cert : undefined

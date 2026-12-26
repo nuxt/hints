@@ -1,7 +1,7 @@
-import { useServerHooks } from 'nuxt/server'
+import type { RendererPlugin } from 'nuxt/server'
 
-export default function thirdPartyScriptsPlugin() {
-  useServerHooks().hook('render:html', ({ head }) => {
+export default (({ hooks }) => {
+  hooks.hook('render:html', ({ head }) => {
     head.unshift(`
 <script>
 window.__hints_TPC_start_time = Date.now();
@@ -48,4 +48,4 @@ for (const script of document.scripts) {
 </script>
   `)
   })
-}
+}) satisfies RendererPlugin

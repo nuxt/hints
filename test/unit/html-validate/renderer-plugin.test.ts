@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import plugin, { renderHTMLDocument } from '../../../src/runtime/html-validate/nitro.plugin'
+import plugin, { renderHTMLDocument } from '../../../src/runtime/html-validate/renderer-plugin'
 
 const reportResults = [
   {
@@ -24,15 +24,14 @@ const reportResults = [
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 const hookHandlers = vi.hoisted(() => new Map<string, Function>())
 
-vi.mock('nuxt/server', () => ({
-  useServerHooks: () => ({
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
-    hook: (name: string, handler: Function) => {
-      hookHandlers.set(name, handler)
-      return () => hookHandlers.delete(name)
-    },
-  }),
-}))
+// what the renderer calls a renderer plugin with
+const hooks = {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  hook: (name: string, handler: Function) => {
+    hookHandlers.set(name, handler)
+    return () => hookHandlers.delete(name)
+  },
+} as unknown as Parameters<typeof plugin>[0]['hooks']
 
 vi.mock('node:crypto', () => ({
   randomUUID: () => 'report-1',
@@ -106,7 +105,7 @@ function createHtmlContext() {
   }
 }
 
-describe('html-validate nitro plugin', () => {
+describe('html-validate renderer plugin', () => {
   beforeEach(() => {
     hookHandlers.clear()
     fetchMock.mockClear()
@@ -130,7 +129,7 @@ describe('html-validate nitro plugin', () => {
   })
 
   it('validates the rendered page on render:html and reports to the dev-server API', async () => {
-    plugin()
+    plugin({ hooks })
 
     const renderHtml = hookHandlers.get('render:html')
     expect(renderHtml).toBeTypeOf('function')
@@ -155,7 +154,7 @@ describe('html-validate nitro plugin', () => {
   })
 
   it('never derives the report destination from request headers', async () => {
-    plugin()
+    plugin({ hooks })
     const htmlContext = createHtmlContext()
     const headers = { 'host': 'evil.example', 'x-forwarded-proto': 'http://collector.example/' }
     const nodeReq = { url: '/demo', headers }
@@ -172,7 +171,7 @@ describe('html-validate nitro plugin', () => {
   it('trusts the dev certificate when reporting to an https dev server', async () => {
     devServerOrigin.value = 'https://localhost:3000'
     devServerCA.value = ['-----BEGIN CERTIFICATE-----dev']
-    plugin()
+    plugin({ hooks })
 
     await hookHandlers.get('render:html')?.(createHtmlContext(), { event: { url: new URL('https://localhost/demo') } })
 
@@ -188,7 +187,7 @@ describe('html-validate nitro plugin', () => {
 
   it('does not post a report when the Hints API is not registered (devtools off)', async () => {
     devServerOrigin.value = null
-    plugin()
+    plugin({ hooks })
     const htmlContext = createHtmlContext()
 
     await hookHandlers.get('render:html')?.(htmlContext, { event: { url: new URL('http://localhost/demo') } })
@@ -199,7 +198,7 @@ describe('html-validate nitro plugin', () => {
   })
 
   it('skips streamed renders', async () => {
-    plugin()
+    plugin({ hooks })
     const htmlContext = createHtmlContext()
 
     await hookHandlers.get('render:html')?.(htmlContext, { event: { url: new URL('http://localhost/demo') }, streaming: true })
@@ -211,7 +210,7 @@ describe('html-validate nitro plugin', () => {
 
   it('does not inject anything when the page is valid', async () => {
     validateString.mockResolvedValueOnce({ errorCount: 0, results: [] })
-    plugin()
+    plugin({ hooks })
     const htmlContext = createHtmlContext()
 
     await hookHandlers.get('render:html')?.(htmlContext, { event: { url: new URL('http://localhost/ok') } })

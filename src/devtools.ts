@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Nuxt, RequestEvent } from '@nuxt/schema'
 import { addDevServerHandler, type Resolver } from '@nuxt/kit'
-import { eventHandler, toWebRequest } from 'h3'
 import { joinURL } from 'ufo'
 import { consola } from 'consola'
 import { RPC_NAMESPACE, SHARED_STATE_KEYS } from './runtime/core/rpc-types'
@@ -26,12 +25,9 @@ const DEVTOOLS_UI_LOCAL_PORT = 3300
 function addWebDevServerHandler(route: string, handle: (request: Request, url: URL) => Response | Promise<Response>) {
   addDevServerHandler({
     route,
+    // `nuxt/server` handler: nitro v2 and v3 builders run it (the experimental vite-server builder ignores dev handlers)
     handler: {
       nuxt: (event: RequestEvent) => handle(event.req, event.url),
-      nitro2: eventHandler((event) => {
-        const request = toWebRequest(event)
-        return handle(request, new URL(request.url))
-      }),
     },
   })
 }

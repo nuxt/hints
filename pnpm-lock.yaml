@@ -182,11 +182,11 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  nuxt: ^4.6.1
-  '@nuxt/kit': ^4.6.1
-  '@nuxt/schema': ^4.6.4
-  '@nuxt/vite-builder': ^4.6.1
-  '@nuxt/nitro-server': ^4.6.1
+  nuxt: ^4.7.0
+  '@nuxt/kit': ^4.7.0
+  '@nuxt/schema': ^4.7.0
+  '@nuxt/vite-builder': ^4.7.0
+  '@nuxt/nitro-server': ^4.7.0
   vue: ^3.5.46
 
 importers:
@@ -197,7 +197,7 @@ importers:
         specifier: ^4.1.0
         version: 4.2.0(@nuxt/kit@4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.161.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8)(webpack@5.113.0(cssnano@9.9.0(postcss@8.5.33))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33)(svgo@4.1.0))))(nitropack@2.14.0(@parcel/watcher@2.6.0)(acorn@8.19.0)(bare-buffer@3.7.3)(oxc-parser@0.161.0)(rolldown@1.2.19)(srvx@1.0.8)(supports-color@10.2.2)(vite@8.3.8)(webpack@5.113.0(cssnano@9.9.0(postcss@8.5.33))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33)(svgo@4.1.0)))(vite@8.3.8)
       '@nuxt/kit':
-        specifier: ^4.6.1
+        specifier: ^4.7.0
         version: 4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.161.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8)(webpack@5.113.0(cssnano@9.9.0(postcss@8.5.33))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33)(svgo@4.1.0)))
       '@valibot/to-json-schema':
         specifier: ^1.8.1
@@ -214,9 +214,6 @@ importers:
       devalue:
         specifier: ^6.0.3
         version: 6.0.4
-      h3:
-        specifier: ^1.15.11
-        version: 1.15.11
       html-validate:
         specifier: ^11.26.0
         version: 11.28.0(@vitest/expect@4.1.12)(vitest@4.1.12(@types/node@24.19.5)(happy-dom@21.0.4)(vite@8.3.8))
@@ -270,7 +267,7 @@ importers:
         specifier: ^1.0.4
         version: 1.0.4(@nuxt/cli@4.1.0(@nuxt/schema@4.7.0)(jiti@2.7.0)(oxc-parser@0.161.0)(rolldown@1.2.19)(vite@8.3.8))(@vue/compiler-core@3.5.46)(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(sass@1.108.2)(typescript@5.9.3)(vite@8.3.8)(vue@3.5.46(typescript@5.9.3))(webpack@5.113.0(cssnano@9.9.0(postcss@8.5.33))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33)(svgo@4.1.0))
       '@nuxt/schema':
-        specifier: ^4.6.4
+        specifier: ^4.7.0
         version: 4.7.0
       '@nuxt/test-utils':
         specifier: ^4.4.0
@@ -303,7 +300,7 @@ importers:
         specifier: ^21.0.0
         version: 21.0.4
       nuxt:
-        specifier: ^4.6.1
+        specifier: ^4.7.0
         version: 4.7.0(787ff24b7733b0a42843aa2446c0360f)
       pkg-pr-new:
         specifier: 0.0.95
@@ -1202,7 +1199,7 @@ packages:
     hasBin: true
     peerDependencies:
       '@nuxt/docs': ^4.0.0
-      '@nuxt/schema': ^4.6.4
+      '@nuxt/schema': ^4.7.0
       jiti: ^2.3.0
       oxc-parser: '>=0.56.3'
       rolldown: ^1.0.0-rc.16 || ^1.0.0
@@ -1235,7 +1232,7 @@ packages:
   '@nuxt/devtools-kit@4.2.0':
     resolution: {integrity: sha512-HU4RUZIp7i+5oVnnxOFoSGuWdKGjHfVz2azGb0vSpjLy65/gmBjiYVvFdxfDSg4152e16BAk1qQgGrfMJ2WjWA==}
     peerDependencies:
-      '@nuxt/kit': ^4.6.1
+      '@nuxt/kit': ^4.7.0
       nitro: '*'
       nitropack: ^2.0.0
       vite: '>=6.0'
@@ -1248,7 +1245,7 @@ packages:
   '@nuxt/devtools-kit@4.3.0':
     resolution: {integrity: sha512-GZvdU/wKQNuAgcS+j8CJdBOxgk0ktojYlHSigJwI4hnROyBfiUHSwssJ8a26Ad8ltSacilB/7LYXbEJ8WotYFw==}
     peerDependencies:
-      '@nuxt/kit': ^4.6.1
+      '@nuxt/kit': ^4.7.0
       nitro: '*'
       nitropack: ^2.0.0
       vite: '>=6.0'
@@ -1262,7 +1259,7 @@ packages:
     resolution: {integrity: sha512-DsYKnmpvZjKteMIZq81qm8XcelnKlOQnJ4Zy0yDCRUkDWRhPQSuWbgsqq6zoCypF1JCngrkiF8mFAPICtEHGkQ==}
     peerDependencies:
       '@nuxt/devtools': '*'
-      '@nuxt/kit': ^4.6.1
+      '@nuxt/kit': ^4.7.0
     peerDependenciesMeta:
       '@nuxt/devtools':
         optional: true
@@ -1270,7 +1267,7 @@ packages:
   '@nuxt/devtools@4.2.0':
     resolution: {integrity: sha512-q77yk4pHMBNKC1X0LKP5BvwoIij1ROevt83nHxDB91KquCeet9OeUtK+NMqqZvOJXurNRgjEcYamc5PbLJ206g==}
     peerDependencies:
-      '@nuxt/kit': ^4.6.1
+      '@nuxt/kit': ^4.7.0
       nitro: '*'
       nitropack: ^2.0.0
       unstorage: ^1.0.0 || ^2.0.0-0
@@ -1319,7 +1316,7 @@ packages:
     resolution: {integrity: sha512-78NsjcazI8PQPE0H8+mx+0c4Wm1GlvM5Oxj60sCHil0TUjTMjqRVMoORgJLPyPulMhD2Ih1rEZh5TEvXkytdLA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
-      '@nuxt/schema': ^4.6.4
+      '@nuxt/schema': ^4.7.0
       confbox: '>=0.1.0'
       dotenv: '*'
       giget: '>=3.1.0'
@@ -1360,7 +1357,7 @@ packages:
       '@babel/plugin-proposal-decorators': ^7.25.0 || ^8.0.0
       '@babel/plugin-syntax-typescript': ^7.25.0 || ^8.0.0
       '@rollup/plugin-babel': ^6.0.0 || ^7.0.0
-      nuxt: ^4.6.1
+      nuxt: ^4.7.0
     peerDependenciesMeta:
       '@babel/plugin-proposal-decorators':
         optional: true
@@ -1377,7 +1374,7 @@ packages:
       '@babel/plugin-syntax-typescript': ^7.25.0 || ^8.0.0
       '@rollup/plugin-babel': ^6.0.0 || ^7.0.0
       nitro: ^3.0.261103-rc
-      nuxt: ^4.6.1
+      nuxt: ^4.7.0
     peerDependenciesMeta:
       '@babel/plugin-proposal-decorators':
         optional: true
@@ -1397,7 +1394,7 @@ packages:
     engines: {node: '>=18.12.0'}
     hasBin: true
     peerDependencies:
-      '@nuxt/kit': ^4.6.1
+      '@nuxt/kit': ^4.7.0
 
   '@nuxt/test-utils@4.4.0':
     resolution: {integrity: sha512-ptXsLEdlh676GVNDwFiFjAbttuTRUq3MBlJFGYqQQK4+IKS2Qo9dhxjqkckxFIuIoy5VjquZVARq+q+yKQR/6w==}
@@ -1412,7 +1409,7 @@ packages:
       h3: ^1.15.0 || ^2.0.0-0
       happy-dom: '>=20.0.11'
       jsdom: '>=27.4.0'
-      nuxt: ^4.6.1
+      nuxt: ^4.7.0
       playwright-core: ^1.43.1
       vitest: ^4.0.2 || ^5.0.0
       vue: ^3.5.46
@@ -1448,7 +1445,7 @@ packages:
     peerDependencies:
       '@babel/plugin-proposal-decorators': ^7.25.0 || ^8.0.0
       '@babel/plugin-syntax-jsx': ^7.25.0 || ^8.0.0
-      nuxt: ^4.6.1
+      nuxt: ^4.7.0
       rolldown: ^1.0.0
       rollup-plugin-visualizer: ^6.0.0 || ^7.0.1
       vue: ^3.5.46
@@ -1466,7 +1463,7 @@ packages:
     resolution: {integrity: sha512-17Gskw8mKi50bQJOfUSDlTJEK9k9Z7ZVKH9jgTYMomrCNmTSsJjG53JJeqpR2qMv5HskuIPRt5TnKbEBajvHyg==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      nuxt: ^4.6.1
+      nuxt: ^4.7.0
       vite: ^8.3.8
 
   '@one-ini/wasm@0.2.1':
@@ -3783,6 +3780,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@14.0.6:
     resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
