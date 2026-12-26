@@ -31,7 +31,7 @@ export function formatHintsSummary(snapshot: HintsSnapshot): string {
   }
   else {
     for (const mismatch of snapshot.hydration) {
-      lines.push(`- ${code(mismatch.componentName ?? 'Unknown component')} in ${code(mismatch.fileLocation)} (id: ${idCode(mismatch.id)})`)
+      lines.push(...formatEntry('hydration mismatch', () => [`- ${code(mismatch.componentName ?? 'Unknown component')} in ${code(mismatch.fileLocation)} (${idLabel(mismatch.id)})`]))
     }
     lines.push('', `Call the \`get-hydration-mismatches\` tool for the server and client HTML of each mismatch.`, '')
   }
@@ -46,10 +46,10 @@ export function formatHintsSummary(snapshot: HintsSnapshot): string {
   }
   else {
     for (const { hint, unused } of lazyRoutes) {
-      lines.push(`- Route ${code(hint.route)} (id: ${idCode(hint.id)})`)
-      for (const entry of unused) {
-        lines.push(`  - ${code(entry.componentName)} from ${code(entry.importSource)}, imported by ${code(entry.importedBy)}, not rendered`)
-      }
+      lines.push(...formatEntry('lazy-load suggestion', () => [
+        `- Route ${code(hint.route)} (${idLabel(hint.id)})`,
+        ...unused.map(entry => `  - ${code(entry.componentName)} from ${code(entry.importSource)}, imported by ${code(entry.importedBy)}, not rendered`),
+      ]))
     }
     lines.push('', 'Use the Lazy prefix or defineAsyncComponent for these imports.', '')
   }
@@ -63,14 +63,17 @@ export function formatHintsSummary(snapshot: HintsSnapshot): string {
   }
   else {
     for (const { report, messages } of reports) {
-      const errors = messages.filter(message => message.severity === ERROR_SEVERITY).length
-      lines.push(`- Route ${code(report.path)} (id: ${idCode(report.id)}): ${errors} errors, ${messages.length - errors} warnings`)
-      for (const message of messages.slice(0, MAX_MESSAGES_PER_REPORT)) {
-        lines.push(`  - ${Number(message.line)}:${Number(message.column)} ${code(message.ruleId)}: ${code(message.message)}`)
-      }
-      if (messages.length > MAX_MESSAGES_PER_REPORT) {
-        lines.push(`  - and ${messages.length - MAX_MESSAGES_PER_REPORT} more`)
-      }
+      lines.push(...formatEntry('HTML validation report', () => {
+        const errors = messages.filter(message => message.severity === ERROR_SEVERITY).length
+        const entry = [`- Route ${code(report.path)} (${idLabel(report.id)}): ${errors} errors, ${messages.length - errors} warnings`]
+        for (const message of messages.slice(0, MAX_MESSAGES_PER_REPORT)) {
+          entry.push(`  - ${Number(message.line)}:${Number(message.column)} ${code(message.ruleId)}: ${code(message.message)}`)
+        }
+        if (messages.length > MAX_MESSAGES_PER_REPORT) {
+          entry.push(`  - and ${messages.length - MAX_MESSAGES_PER_REPORT} more`)
+        }
+        return entry
+      }))
     }
     lines.push('', `Call the \`get-html-validate-reports\` tool for the HTML each line and column points into.`, '')
   }
@@ -107,17 +110,37 @@ function code(value: unknown): string {
   return `\`${text.length > MAX_VALUE_LENGTH ? `${text.slice(0, MAX_VALUE_LENGTH)}…` : text}\``
 }
 
+// one entry that fails to format is noted in its place instead of failing the whole summary
+function formatEntry(label: string, format: () => string[]): string[] {
+  try {
+    return format()
+  }
+  catch {
+    return [`- A ${label} could not be shown.`]
+  }
+}
+
 function reportMessages(report: HintsSnapshot['htmlValidate'][number]) {
   // a malformed stored report must not hide every other hint
   if (!Array.isArray(report.results)) return []
   return report.results.flatMap(result => Array.isArray(result?.messages) ? result.messages : [])
 }
 
-// ids are passed back to the dismiss tools, so they stay exact: a longer backtick fence holds any backtick, and JSON keeps line breaks on one line
-function idCode(value: unknown): string {
+// ids are passed back to the dismiss tools, so they stay exact: a longer backtick fence holds any backtick,
+// and an id with line breaks is shown JSON-encoded under its own label, so it cannot be mistaken for a literal id
+function idLabel(value: unknown): string {
   const raw = String(value ?? '')
-  const text = /[\r\n]/.test(raw) ? JSON.stringify(raw) : raw
-  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length))
+  return /[\r\n]/.test(raw) ? `JSON-encoded id: ${fenced(JSON.stringify(raw))}` : `id: ${fenced(raw)}`
+}
+
+function fenced(text: string): string {
+  let longestRun = 0
+  let run = 0
+  // a loop, not Math.max(...runs): an id with many backtick runs would exceed the argument limit
+  for (const char of text) {
+    run = char === '`' ? run + 1 : 0
+    if (run > longestRun) longestRun = run
+  }
   const fence = '`'.repeat(longestRun + 1)
   const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : ''
   return `${fence}${pad}${text}${pad}${fence}`

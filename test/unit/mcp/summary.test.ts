@@ -106,6 +106,46 @@ describe('mcp summary', () => {
     expect(summary).toContain('(id: ``m`1``)')
   })
 
+  it('formats an id with many backtick runs without exceeding the argument limit', () => {
+    const id = '`x'.repeat(150_000)
+    const summary = formatHintsSummary({ ...empty, htmlValidate: [{ ...report('/', [{ severity: 2, ruleId: 'r' }]), id }] })
+    expect(summary).toContain(`(id: \`\` ${id} \`\`)`)
+  })
+
+  it('labels a JSON-encoded id so it differs from a literal id with the same text', () => {
+    const withBreak = 'a\nb'
+    const literal = JSON.stringify(withBreak)
+    const summary = formatHintsSummary({
+      ...empty,
+      hydration: [
+        { id: withBreak, componentName: 'A', fileLocation: 'a.vue', htmlPreHydration: '', htmlPostHydration: '' },
+        { id: literal, componentName: 'B', fileLocation: 'b.vue', htmlPreHydration: '', htmlPostHydration: '' },
+      ],
+    })
+    expect(summary).toContain('`A` in `a.vue` (JSON-encoded id: `"a\\nb"`)')
+    expect(summary).toContain('`B` in `b.vue` (id: `"a\\nb"`)')
+  })
+
+  it('notes an entry that fails to format and still lists the others', () => {
+    const throwing = {
+      toString: () => {
+        throw new Error('boom')
+      },
+    }
+    const summary = formatHintsSummary({
+      ...empty,
+      hydration: [
+        { id: throwing as unknown as string, componentName: 'Bad', fileLocation: 'bad.vue', htmlPreHydration: '', htmlPostHydration: '' },
+        { id: 'm2', componentName: 'Good', fileLocation: 'good.vue', htmlPreHydration: '', htmlPostHydration: '' },
+      ],
+      htmlValidate: [{ ...report('/bad', [{ severity: 2, ruleId: 'r' }]), id: throwing as unknown as string }, report('/ok', [{ severity: 2, ruleId: 'r' }])],
+    })
+    expect(summary).toContain('- A hydration mismatch could not be shown.')
+    expect(summary).toContain('`Good` in `good.vue` (id: `m2`)')
+    expect(summary).toContain('- A HTML validation report could not be shown.')
+    expect(summary).toContain('Route `/ok` (id: `report-/ok`)')
+  })
+
   it('skips a malformed report and still lists the other hints', () => {
     const broken = { id: 'broken', path: '/broken' } as unknown as HintsSnapshot['htmlValidate'][number]
     const summary = formatHintsSummary({

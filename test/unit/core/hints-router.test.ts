@@ -195,6 +195,15 @@ describe('hints handler', () => {
     expect(getHtmlValidateReports()).toHaveLength(0)
   })
 
+  it.each([
+    ['an empty id', ''],
+    ['an id longer than 200 characters', 'x'.repeat(201)],
+  ])('POST /html-validate responds 400 on %s', async (_, id) => {
+    const res = await post('/html-validate', { id, path: '/', html: '<p></p>', results: [{ messages: [] }] }, TOKEN)
+    expect(res.status).toBe(400)
+    expect(getHtmlValidateReports()).toHaveLength(0)
+  })
+
   it('POST /html-validate responds 400 on a report without results', async () => {
     const res = await post('/html-validate', { id: 'broken' }, TOKEN)
 

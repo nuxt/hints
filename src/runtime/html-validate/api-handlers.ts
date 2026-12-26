@@ -7,6 +7,8 @@ import { timingSafeEqual } from 'node:crypto'
 
 let reportToken: string | undefined
 
+const MAX_REPORT_ID_LENGTH = 200
+
 export const htmlValidateState = createSharedState<HtmlValidateSharedState>({
   initialValue: { reports: [] },
   // a patch can reach the panel before its initial snapshot and drop entries
@@ -82,6 +84,8 @@ function hasReportToken(request: Request): boolean {
 function isHtmlValidateReport(body: unknown): body is HtmlValidateReport {
   const report = body as Partial<HtmlValidateReport> | null | undefined
   return typeof report?.id === 'string'
+    && report.id.length > 0
+    && report.id.length <= MAX_REPORT_ID_LENGTH
     && typeof report.path === 'string'
     && typeof report.html === 'string'
     && Array.isArray(report.results)
