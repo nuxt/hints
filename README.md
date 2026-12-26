@@ -22,6 +22,7 @@ Nuxt Hints integrates directly into the Nuxt DevTools, giving you actionable ins
 - 📦 [Third-party script](https://nuxt.com/modules/hints/third-party-scripts) auditing
 - 🧩 [Unused component detection](https://nuxt.com/modules/hints/lazy-load) to suggest lazy-loading
 - ✅ [HTML validation](https://nuxt.com/modules/hints/html-validate) of server-rendered pages
+- 🤖 [MCP tools](https://nuxt.com/modules/hints/mcp) so coding agents can read and fix what Hints finds
 
 ## Quick Setup
 

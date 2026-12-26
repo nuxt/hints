@@ -7,6 +7,8 @@ import { format } from 'prettier/standalone'
 import html from 'prettier/parser-html'
 import { getDevServerCA, getDevServerOrigin, getFeatureOptions, getHintsApiRoute } from '../core/features'
 import { defu } from 'defu'
+import { REPORT_TOKEN_HEADER } from '../core/server/types'
+import { getReportToken } from '../core/server/report-token'
 import { request } from 'node:https'
 import { rootCertificates } from 'node:tls'
 
@@ -66,7 +68,7 @@ async function reportToDevServer(data: HtmlValidateReport) {
     else {
       await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', [REPORT_TOKEN_HEADER]: getReportToken() },
         body,
         signal: AbortSignal.timeout(REPORT_TIMEOUT),
       })
@@ -82,7 +84,7 @@ function postWithCA(url: URL, body: string, ca: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     const req = request(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) },
+      headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), [REPORT_TOKEN_HEADER]: getReportToken() },
       ca: [...rootCertificates, ...ca],
       timeout: REPORT_TIMEOUT,
     }, (res) => {

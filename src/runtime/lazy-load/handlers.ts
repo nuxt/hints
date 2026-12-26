@@ -15,13 +15,17 @@ export function getLazyLoadHints() {
   return lazyLoadState.value().hints
 }
 
+/** Returns whether the entry was found and removed. */
 export function clearLazyLoadHint(id: string) {
+  let removed = 0
   lazyLoadState.mutate((state) => {
     const index = state.hints.findIndex(item => item.id === id)
     if (index !== -1) {
       state.hints.splice(index, 1)
+      removed = 1
     }
   })
+  return { removed }
 }
 
 export function getHandler() {

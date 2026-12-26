@@ -6,9 +6,8 @@ import type { Nuxt, RequestEvent } from '@nuxt/schema'
 import { addDevServerHandler, type Resolver } from '@nuxt/kit'
 import { eventHandler, toWebRequest } from 'h3'
 import { joinURL } from 'ufo'
-import * as v from 'valibot'
 import { consola } from 'consola'
-import { RPC_NAMESPACE, SERVER_RPC_NAMES, SHARED_STATE_KEYS } from './runtime/core/rpc-types'
+import { RPC_NAMESPACE, SHARED_STATE_KEYS } from './runtime/core/rpc-types'
 import { HINTS_ROUTE } from './runtime/core/server/types'
 import {
   createHintsHandler,
@@ -16,12 +15,10 @@ import {
   lazyLoadState,
   htmlValidateState,
   getHydrationMismatches,
-  clearHydrationMismatches,
   getLazyLoadHints,
-  clearLazyLoadHint,
   getHtmlValidateReports,
-  clearHtmlValidateReport,
 } from './devtools-handlers'
+import { HINTS_RPC_FUNCTIONS, registerHintsAgentSurface } from './runtime/core/mcp'
 
 const DEVTOOLS_UI_ROUTE = '/__nuxt-hints'
 const DEVTOOLS_UI_LOCAL_PORT = 3300
@@ -79,63 +76,15 @@ export function setupDevToolsUI(nuxt: Nuxt, resolver: Resolver) {
 
     const { rpc } = ctx.scope(RPC_NAMESPACE)
 
-    rpc.register({
-      name: SERVER_RPC_NAMES.getHydrationMismatches,
-      type: 'query',
-      handler: getHydrationMismatches,
-      agent: {
-        title: 'Hydration mismatches',
-        description: 'List the hydration mismatches Nuxt Hints recorded in the running app: the component, its file, and the HTML before and after hydration. Call this before proposing a fix for a hydration warning.',
-      },
-    })
-    rpc.register({
-      name: SERVER_RPC_NAMES.clearHydrationMismatches,
-      type: 'action',
-      args: [v.array(v.string())],
-      handler: clearHydrationMismatches,
-      agent: {
-        title: 'Clear hydration mismatches',
-        description: 'Dismiss hydration mismatches by id once they are fixed or irrelevant, so they stop showing in the Hints panel.',
-      },
-    })
-    rpc.register({
-      name: SERVER_RPC_NAMES.getLazyLoadHints,
-      type: 'query',
-      handler: getLazyLoadHints,
-      agent: {
-        title: 'Lazy-load suggestions',
-        description: 'List components that were statically imported but not rendered during SSR or hydration, per route, with where they are imported from. Use it to suggest the Lazy prefix or defineAsyncComponent.',
-      },
-    })
-    rpc.register({
-      name: SERVER_RPC_NAMES.clearLazyLoadHint,
-      type: 'action',
-      args: [v.string()],
-      handler: clearLazyLoadHint,
-      agent: {
-        title: 'Clear lazy-load suggestion',
-        description: 'Dismiss one lazy-load suggestion by id.',
-      },
-    })
-    rpc.register({
-      name: SERVER_RPC_NAMES.getHtmlValidateReports,
-      type: 'query',
-      handler: getHtmlValidateReports,
-      agent: {
-        title: 'HTML validation reports',
-        description: 'List the html-validate reports for the pages the dev server rendered: the route, the formatted HTML and each rule violation with its line and column. Call this to find invalid markup in a page.',
-      },
-    })
-    rpc.register({
-      name: SERVER_RPC_NAMES.clearHtmlValidateReport,
-      type: 'action',
-      args: [v.string()],
-      handler: clearHtmlValidateReport,
-      agent: {
-        title: 'Clear HTML validation report',
-        description: 'Dismiss one HTML validation report by id.',
-      },
-    })
+    for (const fn of HINTS_RPC_FUNCTIONS) {
+      rpc.register(fn)
+    }
+
+    registerHintsAgentSurface(ctx.agent, () => ({
+      hydration: getHydrationMismatches().mismatches,
+      lazyLoad: getLazyLoadHints(),
+      htmlValidate: getHtmlValidateReports(),
+    }))
 
     // the stores already hold reports posted before DevTools was ready
     Promise.all([

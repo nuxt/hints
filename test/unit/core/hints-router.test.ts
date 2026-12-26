@@ -2,19 +2,20 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { createHintsHandler } from '../../../src/devtools-handlers'
 import { getLazyLoadHints, lazyLoadState } from '../../../src/runtime/lazy-load/handlers'
 import { getHydrationMismatches, hydrationState } from '../../../src/runtime/hydration/handlers'
-import { getHtmlValidateReports, htmlValidateState } from '../../../src/runtime/html-validate/api-handlers'
+import { getHtmlValidateReports, htmlValidateState, setHtmlValidateReportToken } from '../../../src/runtime/html-validate/api-handlers'
 import type { ComponentLazyLoadData } from '../../../src/runtime/lazy-load/schema'
 
 const handle = createHintsHandler()
+const TOKEN = { 'x-nuxt-hints-token': 'test-token' }
 
 function request(path: string, init?: RequestInit) {
   return handle(new Request(`http://localhost/__nuxt_hints${path}`, init), path)
 }
 
-function post(path: string, body: unknown) {
+function post(path: string, body: unknown, headers: Record<string, string> = {}) {
   return request(path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -44,6 +45,7 @@ describe('hints handler', () => {
     hydrationState.mutate((state) => {
       state.mismatches = []
     })
+    setHtmlValidateReportToken('test-token')
     htmlValidateState.mutate((state) => {
       state.reports = []
     })
@@ -170,10 +172,43 @@ describe('hints handler', () => {
   })
 
   it('POST /html-validate responds 201', async () => {
-    const res = await post('/html-validate', { id: 'report-1' })
+    const res = await post('/html-validate', { id: 'report-1', path: '/', html: '<p></p>', results: [{ messages: [] }] }, TOKEN)
 
     expect(res.status).toBe(201)
     expect(getHtmlValidateReports()).toHaveLength(1)
+  })
+
+  it.each([
+    ['without a token', {}],
+    ['with a wrong token', { 'x-nuxt-hints-token': 'wrong-token' }],
+  ])('POST /html-validate responds 401 %s', async (_, headers) => {
+    const res = await post('/html-validate', { id: 'report-1', path: '/', html: '<p></p>', results: [{ messages: [] }] }, headers)
+
+    expect(res.status).toBe(401)
+    expect(getHtmlValidateReports()).toHaveLength(0)
+  })
+
+  it('POST /html-validate responds 400 on a message without a position', async () => {
+    const res = await post('/html-validate', { id: 'report-2', path: '/', html: '', results: [{ messages: [{ message: 'x', severity: 2 }] }] }, TOKEN)
+
+    expect(res.status).toBe(400)
+    expect(getHtmlValidateReports()).toHaveLength(0)
+  })
+
+  it.each([
+    ['an empty id', ''],
+    ['an id longer than 200 characters', 'x'.repeat(201)],
+  ])('POST /html-validate responds 400 on %s', async (_, id) => {
+    const res = await post('/html-validate', { id, path: '/', html: '<p></p>', results: [{ messages: [] }] }, TOKEN)
+    expect(res.status).toBe(400)
+    expect(getHtmlValidateReports()).toHaveLength(0)
+  })
+
+  it('POST /html-validate responds 400 on a report without results', async () => {
+    const res = await post('/html-validate', { id: 'broken' }, TOKEN)
+
+    expect(res.status).toBe(400)
+    expect(getHtmlValidateReports()).toHaveLength(0)
   })
 
   it('unknown routes respond 404 instead of falling through', async () => {

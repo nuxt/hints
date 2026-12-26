@@ -23,11 +23,11 @@ export interface HintsSharedStates {
 
 export interface HintsServerFunctions {
   getHydrationMismatches: () => Immutable<HydrationSharedState>
-  clearHydrationMismatches: (ids: string[]) => void
+  clearHydrationMismatches: (ids: string[]) => { removed: number }
   getLazyLoadHints: () => Immutable<ComponentLazyLoadData[]>
-  clearLazyLoadHint: (id: string) => void
+  clearLazyLoadHint: (id: string) => { removed: number }
   getHtmlValidateReports: () => Immutable<HtmlValidateReport[]>
-  clearHtmlValidateReport: (id: string) => void
+  clearHtmlValidateReport: (id: string) => { removed: number }
 }
 
 export const RPC_NAMESPACE = 'nuxt-hints'

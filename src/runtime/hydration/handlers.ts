@@ -16,14 +16,17 @@ export function getHydrationMismatches() {
 }
 
 export function clearHydrationMismatches(ids: string[]) {
+  let removed = 0
   hydrationState.mutate((state) => {
     for (const id of ids) {
       const index = state.mismatches.findIndex(m => m.id === id)
       if (index !== -1) {
         state.mismatches.splice(index, 1)
+        removed++
       }
     }
   })
+  return { removed }
 }
 
 export function getHandler() {
