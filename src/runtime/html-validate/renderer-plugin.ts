@@ -1,4 +1,4 @@
-import { useServerHooks } from 'nuxt/server'
+import type { RendererPlugin } from 'nuxt/server'
 import { HtmlValidate, type ConfigData, type RuleConfig } from 'html-validate'
 import { randomUUID } from 'node:crypto'
 import { stringify } from 'devalue'
@@ -106,7 +106,7 @@ function getRequestPath(event: unknown): string {
   return '/'
 }
 
-export default function htmlValidatePlugin() {
+export default (({ hooks }) => {
   const opts: ConfigData = defu({
     extends: DEFAULT_EXTENDS,
     rules: DEFAULT_RULES,
@@ -114,7 +114,7 @@ export default function htmlValidatePlugin() {
 
   const validator = new HtmlValidate(opts)
 
-  useServerHooks().hook('render:html', async (htmlContext, { event, streaming }) => {
+  hooks.hook('render:html', async (htmlContext, { event, streaming }) => {
     // streamed page is validated chunk by chunk by the browser
     if (streaming) return
     try {
@@ -138,4 +138,4 @@ export default function htmlValidatePlugin() {
       console.warn('HTML Validate error:', error instanceof Error ? error.message : String(error))
     }
   })
-}
+}) satisfies RendererPlugin
